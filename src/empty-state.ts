@@ -28,9 +28,25 @@ function labelNode(action: Element): Text | null {
   return null;
 }
 
-// Writes the hotkey in the action: the key of the model, with the text of the hotkey, or no key at all when there is no hotkey.
+// Tells whether an element is the key that an action shows (Ctrl + N): its text starts with the name of a modifier and has a plus, or with the sign of one. The classes that Obsidian gives
+// to it are not known, so the text is what tells.
+function isPill(el: Element): boolean {
+  if (el.tagName.toLowerCase() === `svg` || el.closest(`svg`)) return false;
+  const text = (el.textContent ?? ``).trim();
+  if (text === `` || text.length > 32) return false;
+  return /^(ctrl|alt|shift|maj|cmd|win|meta|opt|option)\b.*\+/i.test(text) || /^[⌘⌥⇧⌃]/.test(text);
+}
+
+// Returns the key that an action shows (the outermost element that is one), or null.
+function findPill(action: Element): Element | null {
+  for (const el of Array.from(action.querySelectorAll(`*`))) if (isPill(el) && !(el.parentElement && el.parentElement !== action && isPill(el.parentElement))) return el;
+  return null;
+}
+
+// Writes the hotkey in the action: the key of the model, with the text of the hotkey, or no key at all when there is no hotkey. The key that the action had from its model is taken away.
 function showHotkey(action: Element, hotkey: string): void {
   for (const old of Array.from(action.querySelectorAll(`.${PILL_CLASS}`))) old.remove();
+  for (let own = findPill(action); own; own = findPill(action)) own.remove();
   const model = pillModels.get(action);
   if (hotkey === `` || !model) return;
   const pill = model.cloneNode(true) as HTMLElement;
@@ -54,11 +70,9 @@ export function addEmptyStateAction(root: HTMLElement, spec: EmptyAction): boole
     return false;
   }
   const actions = Array.from(list.querySelectorAll(`.empty-state-action`));
-  const size = (a: Element): number => a.querySelectorAll(`*`).length;
-  // The model is the action with the fewest parts (the ones that show no key), the model of the key is the last part of the action with the most.
-  const model = actions.reduce<Element | null>((best, a) => (best === null || size(a) < size(best) ? a : best), null);
-  const richest = actions.reduce<Element | null>((best, a) => (best === null || size(a) > size(best) ? a : best), null);
-  const keyModel = model && richest && size(richest) > size(model) ? richest.lastElementChild : null;
+  // The model is an action that shows no key (the one of New canvas, for example), else the first one; the model of the key is the key of an action that has one.
+  const model = actions.find((a) => findPill(a) === null) ?? actions[0] ?? null;
+  const keyModel = actions.map((a) => findPill(a)).find((p) => p !== null) ?? null;
   const action = model ? (model.cloneNode(true) as HTMLElement) : root.ownerDocument.createElement(`div`);
   action.classList.add(`empty-state-action`, EMPTY_ACTION_CLASS);
   action.setAttribute(`role`, `button`);

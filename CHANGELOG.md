@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.80.1
+
+English
+
+Action New sketchnote of a new tab: the grey key of the action no longer shows the one of New note (Ctrl + N) beside the hotkey of the command. The action is now made from an action that has no key, and the key is recognised by its text (a modifier such as Ctrl or Alt, then a plus), since Obsidian gives it no name that the plugin can rely on. The hotkey that you gave to the command Create a sketchnote is written in the grey key, in the same way as the other actions.
+
+Français
+
+Action Nouveau sketchnote d'un nouvel onglet : la pastille grise de l'action ne montre plus celle de Nouvelle note (Ctrl + N) à côté du raccourci de la commande. L'action est maintenant faite à partir d'une action qui n'a pas de pastille, et la pastille est reconnue par son texte (un modificateur comme Ctrl ou Alt, puis un plus), car Obsidian ne lui donne pas de nom sur lequel le plugin puisse compter. Le raccourci que vous avez donné à la commande Créer un sketchnote est écrit dans la pastille grise, comme pour les autres actions.
+
 ## 0.80.0
 
 English
