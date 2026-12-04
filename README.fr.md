@@ -22,7 +22,7 @@ Sketchnote n'est pas encore dans la liste des plugins de la communauté. Pour l'
 
 ## Utiliser
 
-Lancez la commande Créer un sketchnote dans la palette de commandes, ou cliquez sur le crayon du ruban : un sketchnote vide s'ouvre. Le bouton Réglages de la page choisit la structure et la taille de la page. Double-cliquez ensuite sur une zone pour y dessiner. Échap quitte le mode dessin. La colonne de boutons à droite du dessin choisit l'outil ; chaque outil a une touche (par exemple G pour la gomme et P pour le stylo dans la version française), que vous pouvez changer dans les réglages du plugin. Les fonctions qui ne sont pas des outils (icônes, images, bibliothèque, affichage, export, bonhomme, personnage) sont des commandes de la palette : vous pouvez donner un raccourci à chacune dans les réglages d'Obsidian.
+Lancez la commande Créer un sketchnote dans la palette de commandes, ou cliquez sur le crayon du ruban ou sur l'action Nouveau sketchnote de la page d'un nouvel onglet : un sketchnote vide s'ouvre. Le bouton Réglages de la page choisit la structure et la taille de la page. Double-cliquez ensuite sur une zone pour y dessiner. Échap quitte le mode dessin. La colonne de boutons à droite du dessin choisit l'outil ; chaque outil a une touche (par exemple G pour la gomme et P pour le stylo dans la version française), que vous pouvez changer dans les réglages du plugin. Les fonctions qui ne sont pas des outils (icônes, images, bibliothèque, affichage, export, bonhomme, personnage) sont des commandes de la palette : vous pouvez donner un raccourci à chacune dans les réglages d'Obsidian.
 
 ## Langues et réglages
 

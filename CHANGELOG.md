@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.0
+
+English
+
+The page of a new tab now has the action New sketchnote, beside New note, New base and New canvas. It makes an empty sketchnote in that tab, in the folder where Obsidian puts new notes, with the same name rules as the command Create a sketchnote. The action looks like the ones of Obsidian: it is a copy of one of them with its own text and the pictogram of the pencil, and it is added each time a new tab is opened.
+
+Français
+
+La page d'un nouvel onglet a maintenant l'action Nouveau sketchnote, à côté de Nouvelle note, Nouvelle base et Nouveau canvas. Elle crée un sketchnote vide dans cet onglet, dans le dossier où Obsidian met les nouvelles notes, avec les mêmes règles de nom que la commande Créer un sketchnote. L'action ressemble à celles d'Obsidian : c'est la copie de l'une d'elles avec son propre texte et le pictogramme du crayon, et elle est ajoutée à chaque ouverture d'un nouvel onglet.
+
 ## 0.51.0
 
 English
