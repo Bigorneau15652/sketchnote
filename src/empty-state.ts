@@ -1,9 +1,21 @@
-// The action "New sketchnote" on the page of a new tab (the empty view of Obsidian), beside "New note", "New canvas" and the others. The page is made by Obsidian, not by the plugin:
-// the action is made as a copy of one that is already there (so that it has the same look whatever the version of Obsidian), with its own text and its own pictogram. Uses the page
-// (the DOM), never the application.
+// The action "New sketchnote" on the page of a new tab (the empty view of Obsidian), beside "New note", "New canvas" and the others, and after the ones that other plugins add. The page is
+// made by Obsidian, not by the plugin: the action is made as a copy of one that is already there (so that it has the same look whatever the version of Obsidian), with its own text and
+// its own pictogram, and with the hotkey that the user gave to the command (or none). Uses the page (the DOM), never the application.
 import { setIcon } from "obsidian";
 
 export const EMPTY_ACTION_CLASS = `sketchnote-empty-action`;
+const PILL_CLASS = `sketchnote-empty-pill`;
+
+export interface EmptyAction {
+  label: string;
+  icon: string;
+  // The hotkey of the command, written as it is shown (for example Ctrl + Maj + S), or an empty text when the command has none.
+  hotkey: string;
+  run: () => void;
+}
+
+// The model of the key shown in an action, kept for each action that was added (it is a copy of the key of an action of Obsidian that has one).
+const pillModels = new WeakMap<Element, Element | null>();
 
 // Returns the text node that holds the label of an action (the first one that is not blank), or null.
 function labelNode(action: Element): Text | null {
@@ -16,46 +28,74 @@ function labelNode(action: Element): Text | null {
   return null;
 }
 
-// Adds the action to the list of actions of an empty view. Returns true when it was added, false when it was already there or when the list is not found. The label and the pictogram are
-// the ones given; the click runs `run`.
-export function addEmptyStateAction(root: HTMLElement, label: string, icon: string, run: () => void): boolean {
-  if (root.querySelector(`.${EMPTY_ACTION_CLASS}`)) return false;
+// Writes the hotkey in the action: the key of the model, with the text of the hotkey, or no key at all when there is no hotkey.
+function showHotkey(action: Element, hotkey: string): void {
+  for (const old of Array.from(action.querySelectorAll(`.${PILL_CLASS}`))) old.remove();
+  const model = pillModels.get(action);
+  if (hotkey === `` || !model) return;
+  const pill = model.cloneNode(true) as HTMLElement;
+  pill.classList.add(PILL_CLASS);
+  const node = labelNode(pill);
+  if (node) node.nodeValue = hotkey;
+  else pill.textContent = hotkey;
+  action.appendChild(pill);
+}
+
+// Adds the action to the list of actions of an empty view, as the last one. Returns true when it was added; false when it was already there (its hotkey is written again and it is put
+// back at the end) or when the list is not found.
+export function addEmptyStateAction(root: HTMLElement, spec: EmptyAction): boolean {
   const first = root.querySelector(`.empty-state-action`);
   const list = root.querySelector(`.empty-state-action-list`) ?? first?.parentElement ?? null;
   if (!list) return false;
-  // A model without the key of a shortcut: the action "New canvas" or any other that has none; the first one otherwise.
+  const existing = list.querySelector(`.${EMPTY_ACTION_CLASS}`);
+  if (existing) {
+    showHotkey(existing, spec.hotkey);
+    if (list.lastElementChild !== existing) list.appendChild(existing);
+    return false;
+  }
   const actions = Array.from(list.querySelectorAll(`.empty-state-action`));
-  const model = actions.find((a) => a.querySelector(`.empty-state-action-shortcut, .hotkey-list-container, kbd`) === null) ?? actions[0] ?? null;
+  const size = (a: Element): number => a.querySelectorAll(`*`).length;
+  // The model is the action with the fewest parts (the ones that show no key), the model of the key is the last part of the action with the most.
+  const model = actions.reduce<Element | null>((best, a) => (best === null || size(a) < size(best) ? a : best), null);
+  const richest = actions.reduce<Element | null>((best, a) => (best === null || size(a) > size(best) ? a : best), null);
+  const keyModel = model && richest && size(richest) > size(model) ? richest.lastElementChild : null;
   const action = model ? (model.cloneNode(true) as HTMLElement) : root.ownerDocument.createElement(`div`);
   action.classList.add(`empty-state-action`, EMPTY_ACTION_CLASS);
   action.setAttribute(`role`, `button`);
   action.setAttribute(`tabindex`, `0`);
   if (model) {
-    // The copy keeps the structure of the model: its text and its pictogram are replaced, and everything else (a shortcut) is taken away.
     const node = labelNode(action);
-    if (node) node.nodeValue = label;
-    else action.appendChild(action.ownerDocument.createTextNode(label));
-    for (const extra of Array.from(action.querySelectorAll(`.empty-state-action-shortcut, .hotkey-list-container, kbd`))) extra.remove();
+    if (node) node.nodeValue = spec.label;
+    else action.appendChild(action.ownerDocument.createTextNode(spec.label));
     // The pictogram is made in a new element that takes the place of the old one (setIcon empties the element it is given, which would take the text away when the pictogram is a direct
     // child of the action), then the pictogram is taken out of it.
     const svg = action.querySelector(`svg`);
     if (svg) {
       const slot = action.ownerDocument.createElement(`span`);
       svg.replaceWith(slot);
-      setIcon(slot, icon);
+      setIcon(slot, spec.icon);
       const made = slot.querySelector(`svg`);
       if (made) slot.replaceWith(made);
     }
   } else {
-    action.textContent = label;
+    action.textContent = spec.label;
   }
-  action.addEventListener(`click`, () => run());
+  pillModels.set(action, keyModel);
+  action.addEventListener(`click`, () => spec.run());
   action.addEventListener(`keydown`, (e) => {
     if (e.key === `Enter` || e.key === ` `) {
       e.preventDefault();
-      run();
+      spec.run();
     }
   });
   list.appendChild(action);
+  showHotkey(action, spec.hotkey);
+  // An action that another plugin adds later goes before this one: it stays the last.
+  const Observer = root.ownerDocument.defaultView?.MutationObserver;
+  if (Observer) {
+    new Observer(() => {
+      if (action.isConnected && list.lastElementChild !== action) list.appendChild(action);
+    }).observe(list, { childList: true });
+  }
   return true;
 }

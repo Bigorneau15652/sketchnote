@@ -62,10 +62,12 @@ test(`un dessin s'ajuste a la largeur du cadre et donne sa hauteur`, () => {
   assert.equal(40 * fit.scale + fit.ty, 60);
 });
 
-test(`les palettes valides ont de 3 a 5 couleurs`, () => {
+test(`les palettes valides ont de 3 a 8 couleurs`, () => {
   assert.equal(isPalette(defaultPaletteFor(`#000000`)), true);
   assert.equal(isPalette(defaultPaletteFor(`#ffffff`)), true);
-  assert.equal(isPalette([`#000`, `#111`, `#222`, `#333`, `#444`, `#555`]), false);
+  assert.equal(isPalette([`#000`, `#111`, `#222`, `#333`, `#444`, `#555`, `#666`, `#777`]), true);
+  assert.equal(isPalette([`#000`, `#111`, `#222`, `#333`, `#444`, `#555`, `#666`, `#777`, `#888`]), false);
+  assert.equal(isPalette([`#000`, `#111`]), false);
   assert.equal(isPalette(`#000000`), false);
 });
 

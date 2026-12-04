@@ -407,6 +407,7 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
       this.doc.layout,
       (page, layout) => this.commit(applySettings(this.doc, page, layout), true),
       (page, layout) => this.replacesEditedStructure(page, layout),
+      { get: () => this.api.settings().paletteStore, set: (store) => void this.api.updateSettings({ paletteStore: store }) },
     ).open();
   }
 

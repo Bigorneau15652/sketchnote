@@ -1,6 +1,7 @@
 // Settings of the plugin, and the rules to name and place the drawing notes. Pure module.
 import { DEFAULT_ORDER, drawFunctions, readHidden, readOrder } from "./draw-functions";
 import { DEFAULT_TOOL_KEYS, readToolKeys, ToolKeys } from "./tool-keys";
+import { PaletteStore, readPaletteStore } from "./palettes";
 
 export interface SketchnoteSettings {
   // Folder of the vault where the fonts imported by the user are kept (.ttf and .otf files).
@@ -23,9 +24,11 @@ export interface SketchnoteSettings {
   zenFullscreen: boolean;
   // Whether the window of the page settings opens when a new sketchnote is created.
   pageSettingsOnCreate: boolean;
+  // The palettes of colours that the user keeps, and the changes made to the eight that are ready to use.
+  paletteStore: PaletteStore;
 }
 
-export const DEFAULT_SETTINGS: SketchnoteSettings = { fontsFolder: `Sketchnote polices`, iconsFolder: `Sketchnote icônes`, imagesFolder: `Sketchnote images`, exportsFolder: `Sketchnote exports`, libraryFolder: `Sketchnote bibliothèque`, drawButtonsOrder: [...DEFAULT_ORDER], drawButtonsHidden: [], contextPosition: `bottom`, toolKeys: { ...DEFAULT_TOOL_KEYS }, zenFullscreen: false, pageSettingsOnCreate: true };
+export const DEFAULT_SETTINGS: SketchnoteSettings = { fontsFolder: `Sketchnote polices`, iconsFolder: `Sketchnote icônes`, imagesFolder: `Sketchnote images`, exportsFolder: `Sketchnote exports`, libraryFolder: `Sketchnote bibliothèque`, drawButtonsOrder: [...DEFAULT_ORDER], drawButtonsHidden: [], contextPosition: `bottom`, toolKeys: { ...DEFAULT_TOOL_KEYS }, zenFullscreen: false, pageSettingsOnCreate: true, paletteStore: { custom: [], edits: {} } };
 
 // Returns a folder path of the vault in its clean form (slashes, no slash at the ends), or null when it is not acceptable: empty, with `..`, with a drive
 // letter, or with characters that a file name cannot hold. A leading slash (`/dessin`) is accepted and means the root of the vault.
@@ -51,6 +54,7 @@ export function readSettings(raw: unknown): SketchnoteSettings {
     zenFullscreen: r.zenFullscreen === true,
     // Open by default: only an explicit false (or a value that is not true) turns it off.
     pageSettingsOnCreate: r.pageSettingsOnCreate !== false,
+    paletteStore: readPaletteStore(r.paletteStore),
   };
 }
 

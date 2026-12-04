@@ -3,7 +3,7 @@ import { Notice, Plugin, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
 import { CanvasView } from "./canvas-view";
 import { drawFunctions } from "./draw-functions";
 import { isFunctionKeyId } from "./tool-keys";
-import { functionCommandId } from "./hotkeys";
+import { commandHotkeyText, functionCommandId } from "./hotkeys";
 import { DrawingStore } from "./drawings";
 import { addEmptyStateAction } from "./empty-state";
 import { registerIcons } from "./custom-icons";
@@ -183,7 +183,9 @@ export default class SketchnotePlugin extends Plugin {
     this.app.workspace.iterateAllLeaves((leaf) => {
       if (leaf.view.getViewType() !== `empty`) return;
       try {
-        addEmptyStateAction(leaf.view.containerEl, t(`Nouveau sketchnote`), `pencil`, () => void this.createSketchnote(leaf));
+        // The hotkey that the user gave to the command Create a sketchnote is shown on the action, as Obsidian does for its own.
+        const hotkey = commandHotkeyText(this.app, `${this.manifest.id}:create-sketchnote`, t(`Maj`)).split(`+`).join(` + `);
+        addEmptyStateAction(leaf.view.containerEl, { label: t(`Nouveau sketchnote`), icon: `pencil`, hotkey, run: () => void this.createSketchnote(leaf) });
       } catch {
         // The page of a new tab is made by Obsidian: if it is not what was expected, the action is left out.
       }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.80.0
+
+English
+
+Palettes of colours. The page settings now have a list of palettes: eight that are ready to use (Classic, Pastel, Vivid, Earth, Sea, Forest, Night and Monochrome, five colours each) and the ones you keep. Choosing a palette replaces the colours of the page, which can then be changed one by one, from 3 to 8 colours instead of 3 to 5. The buttons under the colours keep them in the palette that was chosen, keep them under a new name (the name is asked, up to twenty palettes), delete a palette of yours, or put one of the eight back as it was after you changed it. The palettes are kept in the settings of the plugin and can be used on every page. The colour window shows the colours of the palette of the page as round swatches above the sliders; a click chooses one. It opens from the colour of the line, the colour of the fill and the colour of the shadow. Action New sketchnote of a new tab: it now shows the hotkey that you gave to the command Create a sketchnote in the settings of Obsidian (and none when there is none), instead of a copy of the hotkey of New note, and it is always the last action of the list, after the ones that other plugins add.
+
+Français
+
+Palettes de couleurs. Les réglages de la page ont maintenant une liste de palettes : huit toutes faites (Classique, Pastel, Vives, Terre, Mer, Forêt, Nuit et Monochrome, de cinq couleurs chacune) et celles que vous gardez. Choisir une palette remplace les couleurs de la page, qui se changent ensuite une à une, de 3 à 8 couleurs au lieu de 3 à 5. Les boutons sous les couleurs les enregistrent dans la palette choisie, les gardent sous un nouveau nom (le nom est demandé, vingt palettes au plus), suppriment une palette à vous, ou rétablissent l'une des huit telle qu'elle était après un changement. Les palettes sont gardées dans les réglages du plugin et servent sur toutes les pages. La fenêtre des couleurs montre les couleurs de la palette de la page en pastilles rondes au-dessus des curseurs ; un clic en choisit une. Elle s'ouvre depuis la couleur du trait, la couleur du remplissage et la couleur de l'ombre. Action Nouveau sketchnote d'un nouvel onglet : elle montre maintenant le raccourci que vous avez donné à la commande Créer un sketchnote dans les réglages d'Obsidian (et aucun s'il n'y en a pas), au lieu d'une copie du raccourci de Nouvelle note, et elle est toujours la dernière action de la liste, après celles que d'autres plugins ajoutent.
+
 ## 0.70.0
 
 English

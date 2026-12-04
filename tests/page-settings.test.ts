@@ -90,7 +90,7 @@ test(`les fonctions ne modifient pas la page recue`, () => {
   assert.equal(JSON.stringify(p), copy);
 });
 
-test(`la palette de la page est de 3 a 5 couleurs et suit le fond`, () => {
+test(`la palette de la page est de 3 a 8 couleurs et suit le fond`, () => {
   assert.equal(page().palette.length, 5);
   const board = changeStyle(page(), `chalkboard`);
   assert.equal(board.palette[0], `#ffffff`);
@@ -98,6 +98,7 @@ test(`la palette de la page est de 3 a 5 couleurs et suit le fond`, () => {
   const three = changePalette(page(), [`#111111`, `#222222`, `#333333`]);
   assert.equal(three.palette.length, 3);
   assert.deepEqual(changePalette(page(), [`#111111`, `#222222`]), page());
-  assert.deepEqual(changePalette(page(), [`#111111`, `#222222`, `#333333`, `#444444`, `#555555`, `#666666`]), page());
+  assert.equal(changePalette(page(), [`#111111`, `#222222`, `#333333`, `#444444`, `#555555`, `#666666`, `#777777`, `#888888`]).palette.length, 8);
+  assert.deepEqual(changePalette(page(), [`#111111`, `#222222`, `#333333`, `#444444`, `#555555`, `#666666`, `#777777`, `#888888`, `#999999`]), page());
   assert.deepEqual(changePalette(page(), [`#111111`, `#222222`, `rouge`]), page());
 });

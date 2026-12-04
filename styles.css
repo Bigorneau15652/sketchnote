@@ -697,6 +697,25 @@ textarea.sketchnote-text-editor.is-label {
   margin: 6px 0;
 }
 
+.sketchnote-color-palette {
+  flex-wrap: wrap;
+}
+
+.sketchnote-color-palette-swatch {
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border-hover, #999999);
+  border-radius: 50%;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.sketchnote-color-palette-swatch:hover {
+  outline: 2px solid var(--interactive-accent, #7c5cff);
+}
+
 .sketchnote-color-label {
   flex: 0 0 5.5em;
   color: var(--text-normal);
