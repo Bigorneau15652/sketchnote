@@ -24,11 +24,11 @@ function crosses(p: number[], q: number[], b: { x: number; y: number; w: number;
 test(`le chemin par defaut est le serpent de haut en bas, et les valeurs fausses sont remplacees`, () => {
   assert.equal(DEFAULT_PATH_SHAPE, `snake`);
   assert.equal(DEFAULT_PATH_DIRECTION, `down`);
-  assert.deepEqual(defaultLayout(`path`), { type: `path`, count: 5, rows: 2, shape: `snake`, direction: `down` });
+  assert.deepEqual(defaultLayout(`path`), { type: `path`, count: 5, rows: 2, perColumn: 4, title: true, shape: `snake`, direction: `down` });
   assert.equal(`shape` in defaultLayout(`radial`), false);
-  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2 }), { type: `path`, count: 4, rows: 2, shape: `snake`, direction: `down` });
-  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2, shape: `zigzag`, direction: `up-left` }), { type: `path`, count: 4, rows: 2, shape: `zigzag`, direction: `up-left` });
-  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2, shape: `cube`, direction: `ailleurs` }), { type: `path`, count: 4, rows: 2, shape: `snake`, direction: `down` });
+  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2 }), { type: `path`, count: 4, rows: 2, perColumn: 4, title: true, shape: `snake`, direction: `down` });
+  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2, shape: `zigzag`, direction: `up-left` }), { type: `path`, count: 4, rows: 2, perColumn: 4, title: true, shape: `zigzag`, direction: `up-left` });
+  assert.deepEqual(readLayout({ type: `path`, count: 4, rows: 2, shape: `cube`, direction: `ailleurs` }), { type: `path`, count: 4, rows: 2, perColumn: 4, title: true, shape: `snake`, direction: `down` });
   assert.equal(`shape` in (readLayout({ type: `radial`, count: 4, rows: 2, shape: `zigzag` }) ?? {}), false);
   assert.equal(isPathShape(`steps`), true);
   assert.equal(isPathDirection(`down-left`), true);
@@ -44,7 +44,7 @@ test(`changer la forme ou le sens change la structure`, () => {
   assert.equal(sameLayout(a, { ...a, direction: `up` }), false);
   const r = defaultLayout(`radial`);
   assert.equal(sameLayout(r, { ...r, shape: `zigzag` }), true);
-  assert.deepEqual(normalizeLayout({ type: `path`, count: 99, rows: 2, shape: `steps` }), { type: `path`, count: 10, rows: 2, shape: `steps`, direction: `down` });
+  assert.deepEqual(normalizeLayout({ type: `path`, count: 99, rows: 2, shape: `steps` }), { type: `path`, count: 10, rows: 2, perColumn: 4, title: true, shape: `steps`, direction: `down` });
 });
 
 test(`chaque forme dans chaque sens a une fleche qui traverse la page et un point par etape sur la fleche`, () => {

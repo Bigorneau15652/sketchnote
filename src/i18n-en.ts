@@ -1,6 +1,9 @@
 // English translations: the French text is the key. Every text passed to t() in the code must be listed here (a test checks it).
 // Variable values are written {0}, {1}... as in the French text.
 const PAIRS: [string, string][] = [
+  [`Nombre de zones par colonne`, `Number of zones per column`],
+  [`Zone de titre`, `Title zone`],
+  [`Une zone en haut de la page pour le titre. Sans elle, les autres zones remontent et gardent leur contenu.`, `A zone at the top of the page for the title. Without it the other zones move up and keep their content.`],
   [`Palette`, `Palette`],
   [`Huit palettes toutes faites et les vôtres. Choisir une palette remplace les couleurs de la page ; les couleurs se changent ensuite une à une.`, `Eight ready-made palettes and your own. Choosing a palette replaces the colours of the page; the colours can then be changed one by one.`],
   [`Couleurs personnelles`, `Own colours`],

@@ -18,14 +18,14 @@ test(`ajouter une zone ajoute une colonne, une etape ou une bulle jusqu'au maxim
     while ((layout = addZone(layout))) n = layout.count;
     assert.equal(n, l.max, type);
   }
-  assert.equal(addZone({ type: `popcorn`, count: 14, rows: 2 }), null);
-  assert.equal(addZone({ type: `radial`, count: 8, rows: 2 })?.count, 9);
+  assert.equal(addZone({ type: `popcorn`, count: 20, rows: 2, perColumn: 4, title: true }), null);
+  assert.equal(addZone({ type: `radial`, count: 8, rows: 2, perColumn: 4, title: true })?.count, 9);
 });
 
 test(`dans la structure modulaire, une zone de plus ajoute d'abord une colonne puis une ligne`, () => {
-  assert.deepEqual(addZone({ type: `modular`, count: 2, rows: 2 }), { type: `modular`, count: 3, rows: 2 });
-  assert.deepEqual(addZone({ type: `modular`, count: 4, rows: 2 }), { type: `modular`, count: 4, rows: 3 });
-  assert.equal(addZone({ type: `modular`, count: 4, rows: ROW_LIMITS.max }), null);
+  assert.deepEqual(addZone({ type: `modular`, count: 2, rows: 2, perColumn: 4, title: true }), { type: `modular`, count: 3, rows: 2, perColumn: 4, title: true });
+  assert.deepEqual(addZone({ type: `modular`, count: 6, rows: 2, perColumn: 4, title: true }), { type: `modular`, count: 6, rows: 3, perColumn: 4, title: true });
+  assert.equal(addZone({ type: `modular`, count: 6, rows: ROW_LIMITS.max, perColumn: 4, title: true }), null);
 });
 
 test(`une zone de plus donne au moins un emplacement de plus`, () => {
@@ -155,4 +155,31 @@ test(`le numero d'emplacement d'un cadre est controle a la lecture`, () => {
   assert.equal(readElements(make(3)).ok, true);
   assert.equal(readElements(make(undefined)).ok, true);
   for (const bad of [-1, 1.5, `2`, 5000, null, NaN]) assert.equal(readElements(make(bad)).ok, false, String(bad));
+});
+
+const inSlot = (slots: Slot[], index: number): RectElement => {
+  const z = slots[index];
+  return { id: `c${index}`, type: `rect`, x: z.x + z.width / 4, y: z.y + z.height / 4, width: z.width / 2, height: z.height / 2, stroke: `#000000`, strokeWidth: 2, seed: 1, slot: index } as RectElement;
+};
+
+test(`activer ou retirer la zone de titre garde le contenu des autres zones dans leur zone`, () => {
+  const doc = createEmptyDoc();
+  const withTitle = { ...defaultLayout(`linear`), title: true };
+  const first = applySettings(doc, doc.page, withTitle);
+  const slots = buildStructure(withTitle, doc.page).slots;
+  // A drawing in the title (zone 0) and one in the second zone (1).
+  const filled = { ...first, elements: [...first.elements, inSlot(slots, 0), inSlot(slots, 1)] };
+  const off = applySettings(filled, filled.page, { ...withTitle, title: false });
+  const offSlots = buildStructure({ ...withTitle, title: false }, doc.page).slots;
+  const own = off.elements.filter((e) => e.group !== `structure`);
+  // What was in the title is free; what was in the zone 1 is now in the zone 0, which is the same place of the page the structure gives to its first zone.
+  assert.equal(own.find((e) => e.id === `c0`)?.slot, undefined);
+  const kept = own.find((e) => e.id === `c1`);
+  assert.equal(kept?.slot, 0);
+  const z = offSlots[0];
+  const c = kept as RectElement;
+  assert.ok(c.x >= z.x - 1 && c.x + c.width <= z.x + z.width + 1 && c.y >= z.y - 1 && c.y + c.height <= z.y + z.height + 1, `le contenu est dans la zone`);
+  // The title turned on again: the content goes back to the zone 1.
+  const on = applySettings(off, off.page, withTitle);
+  assert.equal(on.elements.find((e) => e.id === `c1`)?.slot, 1);
 });
