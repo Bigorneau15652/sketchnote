@@ -5,6 +5,7 @@ import { drawFunctions } from "./draw-functions";
 import { isFunctionKeyId } from "./tool-keys";
 import { functionCommandId } from "./hotkeys";
 import { DrawingStore } from "./drawings";
+import { addEmptyStateAction } from "./empty-state";
 import { registerIcons } from "./custom-icons";
 import { firstFreePath } from "./free-path";
 import { FontStore } from "./font-store";
@@ -100,6 +101,11 @@ export default class SketchnotePlugin extends Plugin {
     this.addGroupCommand(`lock-selection`, t(`Verrouiller ou déverrouiller la sélection`), (view) => view.toggleLock());
     this.addGroupCommand(`ungroup-selection`, t(`Dégrouper la sélection`), (view) => view.ungroupSelection());
     this.addRibbonIcon(`pencil`, t(`Créer un sketchnote`), () => void this.createSketchnote());
+    // The page of a new tab shows the action New sketchnote beside the ones of Obsidian.
+    const addActions = (): void => this.addEmptyStateActions();
+    this.registerEvent(this.app.workspace.on(`layout-change`, addActions));
+    this.registerEvent(this.app.workspace.on(`active-leaf-change`, addActions));
+    this.app.workspace.onLayoutReady(addActions);
     this.addSettingTab(new SketchnoteSettingTab(this.app, this));
     this.registerEvent(this.app.vault.on(`modify`, (file) => this.drawings.handleModify(file)));
     // The fonts folder is read again when a font file is added, changed, renamed or deleted in it.
@@ -172,11 +178,23 @@ export default class SketchnotePlugin extends Plugin {
     );
   }
 
-  // Creates an empty sketchnote file and opens it in a new tab.
-  private async createSketchnote(): Promise<void> {
+  // Adds the action New sketchnote to every empty view that is open (a new tab). Choosing it makes the sketchnote in that tab.
+  private addEmptyStateActions(): void {
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      if (leaf.view.getViewType() !== `empty`) return;
+      try {
+        addEmptyStateAction(leaf.view.containerEl, t(`Nouveau sketchnote`), `pencil`, () => void this.createSketchnote(leaf));
+      } catch {
+        // The page of a new tab is made by Obsidian: if it is not what was expected, the action is left out.
+      }
+    });
+  }
+
+  // Creates an empty sketchnote file and opens it in a new tab, or in the tab that is given (the empty one that shows the action New sketchnote).
+  private async createSketchnote(leaf?: WorkspaceLeaf): Promise<void> {
     try {
       const file: TFile = await this.app.vault.create(await this.freePath(), serializeSketchnote(createEmptyDoc()));
-      await this.app.workspace.getLeaf(`tab`).openFile(file);
+      await (leaf ?? this.app.workspace.getLeaf(`tab`)).openFile(file);
       new Notice(t(`Sketchnote créé : {0}`, file.path));
     } catch (e) {
       new Notice(t(`Impossible de créer le sketchnote : {0}`, e instanceof Error ? e.message : String(e)));
