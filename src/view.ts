@@ -400,7 +400,7 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
   // ---------------------------------------------------------------------------------------------------------------- page settings
 
   // Opens the window of page settings.
-  private openPageSettings(): void {
+  openPageSettings(): void {
     new PageModal(
       this.app,
       this.doc.page,

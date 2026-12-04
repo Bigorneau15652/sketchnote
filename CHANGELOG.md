@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.0
+
+English
+
+When a new sketchnote is created (by the command, the pencil of the ribbon or the action New sketchnote of a new tab), the window of the page settings now opens on it at once, so that the format, the orientation, the background and the structure are chosen first. A new setting, Page settings when a sketchnote is created, turns this off (it is on by default).
+
+Français
+
+Quand un nouveau sketchnote est créé (par la commande, le crayon du ruban ou l'action Nouveau sketchnote d'un nouvel onglet), la fenêtre des réglages de la page s'ouvre maintenant aussitôt dessus, pour choisir d'abord le format, l'orientation, le fond et la structure. Un nouveau réglage, Réglages de la page à la création, permet de la désactiver (elle est activée par défaut).
+
 ## 0.60.0
 
 English

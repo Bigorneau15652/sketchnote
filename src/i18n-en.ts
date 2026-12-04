@@ -1,6 +1,8 @@
 // English translations: the French text is the key. Every text passed to t() in the code must be listed here (a test checks it).
 // Variable values are written {0}, {1}... as in the French text.
 const PAIRS: [string, string][] = [
+  [`Réglages de la page à la création`, `Page settings when a sketchnote is created`],
+  [`Ouvre la fenêtre des réglages de la page (format, orientation, fond, structure) dès qu'un nouveau sketchnote est créé.`, `Opens the window of the page settings (format, orientation, background, structure) as soon as a new sketchnote is created.`],
   [`Imprimante`, `Printer`],
   [`Type d'export`, `Type of export`],
   [`Qualité`, `Quality`],

@@ -98,6 +98,10 @@ test(`les reglages invalides reprennent la valeur par defaut`, () => {
   assert.equal(DEFAULT_SETTINGS.zenFullscreen, false);
   assert.equal(readSettings({ zenFullscreen: true }).zenFullscreen, true);
   assert.equal(readSettings({ zenFullscreen: `oui` }).zenFullscreen, false);
+  assert.equal(DEFAULT_SETTINGS.pageSettingsOnCreate, true);
+  assert.equal(readSettings({}).pageSettingsOnCreate, true);
+  assert.equal(readSettings({ pageSettingsOnCreate: false }).pageSettingsOnCreate, false);
+  assert.equal(readSettings({ pageSettingsOnCreate: `non` }).pageSettingsOnCreate, true);
 });
 
 test(`le nom d'un dessin n'a pas de caracteres interdits`, () => {

@@ -21,9 +21,11 @@ export interface SketchnoteSettings {
   toolKeys: ToolKeys;
   // Zen mode: whether the window also goes full screen.
   zenFullscreen: boolean;
+  // Whether the window of the page settings opens when a new sketchnote is created.
+  pageSettingsOnCreate: boolean;
 }
 
-export const DEFAULT_SETTINGS: SketchnoteSettings = { fontsFolder: `Sketchnote polices`, iconsFolder: `Sketchnote icônes`, imagesFolder: `Sketchnote images`, exportsFolder: `Sketchnote exports`, libraryFolder: `Sketchnote bibliothèque`, drawButtonsOrder: [...DEFAULT_ORDER], drawButtonsHidden: [], contextPosition: `bottom`, toolKeys: { ...DEFAULT_TOOL_KEYS }, zenFullscreen: false };
+export const DEFAULT_SETTINGS: SketchnoteSettings = { fontsFolder: `Sketchnote polices`, iconsFolder: `Sketchnote icônes`, imagesFolder: `Sketchnote images`, exportsFolder: `Sketchnote exports`, libraryFolder: `Sketchnote bibliothèque`, drawButtonsOrder: [...DEFAULT_ORDER], drawButtonsHidden: [], contextPosition: `bottom`, toolKeys: { ...DEFAULT_TOOL_KEYS }, zenFullscreen: false, pageSettingsOnCreate: true };
 
 // Returns a folder path of the vault in its clean form (slashes, no slash at the ends), or null when it is not acceptable: empty, with `..`, with a drive
 // letter, or with characters that a file name cannot hold. A leading slash (`/dessin`) is accepted and means the root of the vault.
@@ -47,6 +49,8 @@ export function readSettings(raw: unknown): SketchnoteSettings {
     contextPosition: r.contextPosition === `top` ? `top` : `bottom`,
     toolKeys: readToolKeys(r.toolKeys),
     zenFullscreen: r.zenFullscreen === true,
+    // Open by default: only an explicit false (or a value that is not true) turns it off.
+    pageSettingsOnCreate: r.pageSettingsOnCreate !== false,
   };
 }
 

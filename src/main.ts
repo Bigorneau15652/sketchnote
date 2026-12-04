@@ -194,7 +194,10 @@ export default class SketchnotePlugin extends Plugin {
   private async createSketchnote(leaf?: WorkspaceLeaf): Promise<void> {
     try {
       const file: TFile = await this.app.vault.create(await this.freePath(), serializeSketchnote(createEmptyDoc()));
-      await (leaf ?? this.app.workspace.getLeaf(`tab`)).openFile(file);
+      const target = leaf ?? this.app.workspace.getLeaf(`tab`);
+      await target.openFile(file);
+      // The window of the page settings opens on the new sketchnote, so that its format and its structure are chosen at once.
+      if (this.settingsData.pageSettingsOnCreate && target.view instanceof SketchnoteView) target.view.openPageSettings();
       new Notice(t(`Sketchnote créé : {0}`, file.path));
     } catch (e) {
       new Notice(t(`Impossible de créer le sketchnote : {0}`, e instanceof Error ? e.message : String(e)));
