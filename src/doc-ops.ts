@@ -2,7 +2,8 @@
 import type { SketchnoteDoc, PageSettings } from "./file-format";
 import { isStroked, SketchElement } from "./elements";
 import { remapZoneElements, withZone } from "./zone-content";
-import { buildStructure, hasTitleOption, LayoutSettings, sameLayout, Slot } from "./layout";
+import { MAX_FREE_ZONES, FreeZone } from "./free-zones";
+import { buildStructure, hasTitleOption, LayoutSettings, normalizeLayout, sameLayout, Slot } from "./layout";
 
 // Moves and scales the frames of drawings so that each one keeps its place in its slot when the slots change (another number of zones, another structure, another
 // page size). A frame keeps its distance from the centre of its slot and its size, both in proportion to the slot, so that a drawing made larger than its slot stays
@@ -39,7 +40,7 @@ const FILLER: Slot = { x: 0, y: 0, width: 1, height: 1, shape: `rect` };
 const zoned = (e: SketchElement): e is SketchElement & { slot: number } => e.slot !== undefined && e.type !== `drawing`;
 
 // How many zones a structure lacks at the front: one for a structure whose title zone is left out (the first zone of a structure is its title, or its centre).
-const missingAtFront = (layout: LayoutSettings | null): number => (layout !== null && hasTitleOption(layout.type) && !layout.title ? 1 : 0);
+const missingAtFront = (layout: LayoutSettings | null): number => (layout !== null && hasTitleOption(layout.type) && layout.title === false ? 1 : 0);
 
 // Makes what is drawn in the zones follow its zone when the structure changes. The number of a zone counts the title: a structure without a title has no zone number 0, so that the zones
 // that stay keep their content when the title is turned on or off (what was in the title is left free when the title is turned off).
@@ -58,7 +59,9 @@ export function followZones(own: SketchElement[], oldLayout: LayoutSettings | nu
 // The elements of the structure (group `structure`) are made again when the structure or the page size changes, and removed when the structure is removed.
 // They are drawn first, so they stay behind the contents. When only the default ink changes, the structure elements that had the old ink take the new one.
 // Every other element is kept as it is.
-export function applySettings(doc: SketchnoteDoc, page: PageSettings, layout: LayoutSettings | null): SketchnoteDoc {
+export function applySettings(doc: SketchnoteDoc, page: PageSettings, wanted: LayoutSettings | null): SketchnoteDoc {
+  // The numbers of the structure are whole and inside their limits, whatever the settings that are given (a title that is not said to be left out is there).
+  const layout = wanted === null ? null : normalizeLayout(wanted);
   const own = doc.elements.filter((e) => e.group !== `structure`);
   const oldSlots = doc.layout === null ? [] : buildStructure(doc.layout, doc.page).slots;
   // What is drawn in a zone follows its zone; the frames of drawing notes that a page of an earlier version may still hold follow their zones too.
@@ -93,4 +96,38 @@ export function structureEdited(doc: SketchnoteDoc): boolean {
   if (doc.layout === null) return false;
   const current = doc.elements.filter((e) => e.group === `structure`);
   return canonical(current) !== canonical(buildStructure(doc.layout, doc.page).elements);
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the zones of the free structure
+
+// Returns the document with one more zone (traced by the user), or null when the structure is not the free one or has the most zones. What is drawn in the other zones is not touched.
+export function addFreeZone(doc: SketchnoteDoc, zone: FreeZone): SketchnoteDoc | null {
+  const layout = doc.layout;
+  if (layout === null || layout.type !== `free`) return null;
+  const zones = layout.zones ?? [];
+  if (zones.length >= MAX_FREE_ZONES) return null;
+  return applySettings(doc, doc.page, { ...layout, zones: [...zones, zone] });
+}
+
+// Returns the document with a zone moved or resized: what is drawn in it follows (it keeps its place in the zone, in proportion).
+export function setFreeZone(doc: SketchnoteDoc, index: number, zone: FreeZone): SketchnoteDoc | null {
+  const layout = doc.layout;
+  if (layout === null || layout.type !== `free`) return null;
+  const zones = layout.zones ?? [];
+  if (index < 0 || index >= zones.length) return null;
+  return applySettings(doc, doc.page, { ...layout, zones: zones.map((z, i) => (i === index ? zone : z)) });
+}
+
+// Returns the document without a zone: what was drawn in it stays on the page as free elements, and the zones after it get the number before (what is drawn in them follows).
+export function removeFreeZone(doc: SketchnoteDoc, index: number): SketchnoteDoc | null {
+  const layout = doc.layout;
+  if (layout === null || layout.type !== `free`) return null;
+  const zones = layout.zones ?? [];
+  if (index < 0 || index >= zones.length) return null;
+  const elements = doc.elements.map((e) => {
+    if (!zoned(e)) return e;
+    if (e.slot === index) return withZone(e, undefined);
+    return e.slot > index ? withZone(e, e.slot - 1) : e;
+  });
+  return { ...doc, layout: { ...layout, zones: zones.filter((_, i) => i !== index) }, elements };
 }

@@ -5,10 +5,11 @@
 import type { PageSettings } from "./file-format";
 import { seedFrom } from "./elements";
 import type { Point, SketchElement } from "./elements";
+import { cleanZones, FreeZone, isZoneShape, sameZones, zonesToSlots, ZoneShape } from "./free-zones";
 import { DEFAULT_PATH_DIRECTION, DEFAULT_PATH_SHAPE, isPathDirection, isPathShape, PathDirection, PathShape, planRoute } from "./path-route";
 
-export type LayoutType = `linear` | `radial` | `vertical` | `path` | `modular` | `skyscraper` | `popcorn`;
-export const LAYOUT_TYPES: LayoutType[] = [`linear`, `radial`, `vertical`, `path`, `modular`, `skyscraper`, `popcorn`];
+export type LayoutType = `free` | `linear` | `radial` | `vertical` | `path` | `modular` | `skyscraper` | `popcorn`;
+export const LAYOUT_TYPES: LayoutType[] = [`free`, `linear`, `radial`, `vertical`, `path`, `modular`, `skyscraper`, `popcorn`];
 
 export interface LayoutSettings {
   type: LayoutType;
@@ -23,9 +24,14 @@ export interface LayoutSettings {
   // The route of the path structure (the form of its arrow and where it goes from and to). Ignored by the other structures.
   shape?: PathShape;
   direction?: PathDirection;
+  // The free structure: the zones that the user traced (parts of the page), and the shape of the next ones. Ignored by the other structures.
+  zones?: FreeZone[];
+  zoneShape?: ZoneShape;
 }
 
 export const LAYOUT_LIMITS: Record<LayoutType, { min: number; max: number; default: number }> = {
+  // The free structure has no number: its zones are traced.
+  free: { min: 1, max: 1, default: 1 },
   linear: { min: 1, max: 6, default: 2 },
   radial: { min: 1, max: 16, default: 8 },
   vertical: { min: 1, max: 6, default: 3 },
@@ -39,7 +45,7 @@ export const ROW_LIMITS = { min: 1, max: 6, default: 2 };
 export const PER_COLUMN_LIMITS = { min: 1, max: 8, default: 4 };
 
 // Tells whether a structure has a title zone that can be left out, and whether its zones are in columns of several zones.
-export const hasTitleOption = (type: LayoutType): boolean => type !== `radial` && type !== `popcorn`;
+export const hasTitleOption = (type: LayoutType): boolean => type !== `radial` && type !== `popcorn` && type !== `free`;
 export const hasPerColumn = (type: LayoutType): boolean => type === `linear` || type === `vertical`;
 
 // A frame that shows where to put a content. The shape tells whether it is drawn as a rectangle or an ellipse.
@@ -64,7 +70,7 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 
 // Returns the settings of a structure with its default numbers.
 export function defaultLayout(type: LayoutType): LayoutSettings {
-  return { type, count: LAYOUT_LIMITS[type].default, rows: ROW_LIMITS.default, perColumn: PER_COLUMN_LIMITS.default, title: true, ...(type === `path` ? { shape: DEFAULT_PATH_SHAPE, direction: DEFAULT_PATH_DIRECTION } : {}) };
+  return { type, count: LAYOUT_LIMITS[type].default, rows: ROW_LIMITS.default, perColumn: PER_COLUMN_LIMITS.default, title: true, ...(type === `path` ? { shape: DEFAULT_PATH_SHAPE, direction: DEFAULT_PATH_DIRECTION } : {}), ...(type === `free` ? { zones: cleanZones(undefined), zoneShape: `rect` as ZoneShape } : {}) };
 }
 
 // Returns the settings with every number whole and inside the limits of the structure.
@@ -78,11 +84,13 @@ export function normalizeLayout(layout: LayoutSettings): LayoutSettings {
     perColumn: clampInt(layout.perColumn, PER_COLUMN_LIMITS.min, PER_COLUMN_LIMITS.max, PER_COLUMN_LIMITS.default),
     title: layout.title !== false,
     ...route,
+    ...(layout.type === `free` ? { zones: cleanZones(layout.zones), zoneShape: isZoneShape(layout.zoneShape) ? layout.zoneShape : (`rect` as ZoneShape) } : {}),
   };
 }
 
 // Returns the settings with one more zone, or null when the structure is already at its largest. The modular structure adds a column first, then a row.
 export function addZone(layout: LayoutSettings): LayoutSettings | null {
+  if (layout.type === `free`) return null;
   const l = LAYOUT_LIMITS[layout.type];
   if (layout.count < l.max) return normalizeLayout({ ...layout, count: layout.count + 1 });
   if (layout.type === `modular` && layout.rows < ROW_LIMITS.max) return normalizeLayout({ ...layout, rows: layout.rows + 1 });
@@ -116,7 +124,8 @@ export function sameLayout(a: LayoutSettings | null, b: LayoutSettings | null): 
     (a.type !== `modular` || a.rows === b.rows) &&
     (!hasPerColumn(a.type) || a.perColumn === b.perColumn) &&
     (!hasTitleOption(a.type) || a.title === b.title) &&
-    (a.type !== `path` || (a.shape === b.shape && a.direction === b.direction))
+    (a.type !== `path` || (a.shape === b.shape && a.direction === b.direction)) &&
+    (a.type !== `free` || (sameZones(a.zones ?? [], b.zones ?? []) && a.zoneShape === b.zoneShape))
   );
 }
 
@@ -136,6 +145,8 @@ export function readLayout(value: unknown): LayoutSettings | null | undefined {
     title: raw.title !== false,
     shape: isPathShape(raw.shape) ? raw.shape : undefined,
     direction: isPathDirection(raw.direction) ? raw.direction : undefined,
+    zones: raw.zones === undefined ? undefined : cleanZones(raw.zones),
+    zoneShape: isZoneShape(raw.zoneShape) ? raw.zoneShape : undefined,
   });
 }
 
@@ -169,6 +180,9 @@ export function buildStructure(settings: LayoutSettings, page: PageSettings): St
   const elements: SketchElement[] = [];
   const slots: Slot[] = [];
   const n = layout.count;
+
+  // The free structure: the zones that the user traced, and nothing else drawn.
+  if (layout.type === `free`) return { elements: [], slots: zonesToSlots(layout.zones ?? [], page) };
 
   // Adds a line or an arrow of the structure.
   const link = (type: `line` | `arrow`, points: Point[]): void => {

@@ -4,7 +4,7 @@ Sketchnote is an Obsidian plugin to draw sketchnotes: one page that mixes hand-d
 
 ## What it does
 
-A sketchnote is a page of a size you choose (A5, A4, A3, wide, square or your own), laid out by one of seven structures: linear, radial, vertical, path, modular, skyscraper or popcorn. Each structure gives zones, and each zone is drawn on directly, with a double click. The page then shows the whole sketchnote and the drawing mode zooms on one zone.
+A sketchnote is a page of a size you choose (A5, A4, A3, wide, square or your own), laid out freely (you trace the zones where you want them, then move and resize them) or by one of seven structures: linear, radial, vertical, path, modular, skyscraper or popcorn. Each structure gives zones, and each zone is drawn on directly, with a double click. The page then shows the whole sketchnote and the drawing mode zooms on one zone.
 
 The drawing tools are a hand-drawn look for shapes (rectangle, diamond, ellipse, triangle), comic bubbles and festoons with several forms, lines and arrows with heads, a freehand pen with seventeen brushes (pencil, felt, ink, nib, watercolour, gouache, pastel, charcoal and more) shown in a floating menu, small shapes to stamp, an eraser that never destroys anything (the passes can be taken away again), and text in handwritten fonts with distortions such as an arc or a wave.
 
