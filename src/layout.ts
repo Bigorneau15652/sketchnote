@@ -16,21 +16,31 @@ export interface LayoutSettings {
   count: number;
   // Number of rows of the modular structure. Ignored by the other structures.
   rows: number;
+  // Number of zones in each column (linear and vertical structures). Ignored by the other structures.
+  perColumn: number;
+  // Whether the title zone is at the top of the page (every structure but the radial and the popcorn, whose centre is the title).
+  title: boolean;
   // The route of the path structure (the form of its arrow and where it goes from and to). Ignored by the other structures.
   shape?: PathShape;
   direction?: PathDirection;
 }
 
 export const LAYOUT_LIMITS: Record<LayoutType, { min: number; max: number; default: number }> = {
-  linear: { min: 2, max: 4, default: 2 },
-  radial: { min: 3, max: 12, default: 8 },
-  vertical: { min: 2, max: 5, default: 3 },
-  path: { min: 3, max: 10, default: 5 },
-  modular: { min: 1, max: 4, default: 2 },
-  skyscraper: { min: 2, max: 6, default: 3 },
-  popcorn: { min: 4, max: 14, default: 9 },
+  linear: { min: 1, max: 6, default: 2 },
+  radial: { min: 1, max: 16, default: 8 },
+  vertical: { min: 1, max: 6, default: 3 },
+  path: { min: 2, max: 10, default: 5 },
+  modular: { min: 1, max: 6, default: 2 },
+  skyscraper: { min: 1, max: 8, default: 3 },
+  popcorn: { min: 2, max: 20, default: 9 },
 };
-export const ROW_LIMITS = { min: 1, max: 4, default: 2 };
+export const ROW_LIMITS = { min: 1, max: 6, default: 2 };
+// The zones of each column (linear and vertical structures).
+export const PER_COLUMN_LIMITS = { min: 1, max: 8, default: 4 };
+
+// Tells whether a structure has a title zone that can be left out, and whether its zones are in columns of several zones.
+export const hasTitleOption = (type: LayoutType): boolean => type !== `radial` && type !== `popcorn`;
+export const hasPerColumn = (type: LayoutType): boolean => type === `linear` || type === `vertical`;
 
 // A frame that shows where to put a content. The shape tells whether it is drawn as a rectangle or an ellipse.
 export interface Slot {
@@ -54,14 +64,21 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 
 // Returns the settings of a structure with its default numbers.
 export function defaultLayout(type: LayoutType): LayoutSettings {
-  return { type, count: LAYOUT_LIMITS[type].default, rows: ROW_LIMITS.default, ...(type === `path` ? { shape: DEFAULT_PATH_SHAPE, direction: DEFAULT_PATH_DIRECTION } : {}) };
+  return { type, count: LAYOUT_LIMITS[type].default, rows: ROW_LIMITS.default, perColumn: PER_COLUMN_LIMITS.default, title: true, ...(type === `path` ? { shape: DEFAULT_PATH_SHAPE, direction: DEFAULT_PATH_DIRECTION } : {}) };
 }
 
 // Returns the settings with every number whole and inside the limits of the structure.
 export function normalizeLayout(layout: LayoutSettings): LayoutSettings {
   const l = LAYOUT_LIMITS[layout.type];
   const route = layout.type === `path` ? { shape: isPathShape(layout.shape) ? layout.shape : DEFAULT_PATH_SHAPE, direction: isPathDirection(layout.direction) ? layout.direction : DEFAULT_PATH_DIRECTION } : {};
-  return { type: layout.type, count: clampInt(layout.count, l.min, l.max, l.default), rows: clampInt(layout.rows, ROW_LIMITS.min, ROW_LIMITS.max, ROW_LIMITS.default), ...route };
+  return {
+    type: layout.type,
+    count: clampInt(layout.count, l.min, l.max, l.default),
+    rows: clampInt(layout.rows, ROW_LIMITS.min, ROW_LIMITS.max, ROW_LIMITS.default),
+    perColumn: clampInt(layout.perColumn, PER_COLUMN_LIMITS.min, PER_COLUMN_LIMITS.max, PER_COLUMN_LIMITS.default),
+    title: layout.title !== false,
+    ...route,
+  };
 }
 
 // Returns the settings with one more zone, or null when the structure is already at its largest. The modular structure adds a column first, then a row.
@@ -93,7 +110,14 @@ export function slotIndexAt(slots: Slot[], p: Point): number {
 // Tells whether two structure settings are the same (both absent counts as the same).
 export function sameLayout(a: LayoutSettings | null, b: LayoutSettings | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.type === b.type && a.count === b.count && (a.type !== `modular` || a.rows === b.rows) && (a.type !== `path` || (a.shape === b.shape && a.direction === b.direction));
+  return (
+    a.type === b.type &&
+    a.count === b.count &&
+    (a.type !== `modular` || a.rows === b.rows) &&
+    (!hasPerColumn(a.type) || a.perColumn === b.perColumn) &&
+    (!hasTitleOption(a.type) || a.title === b.title) &&
+    (a.type !== `path` || (a.shape === b.shape && a.direction === b.direction))
+  );
 }
 
 // Reads the structure of a file. Returns undefined when the type is unknown, so that the file is refused. Numbers outside the limits are brought back inside.
@@ -104,7 +128,15 @@ export function readLayout(value: unknown): LayoutSettings | null | undefined {
   if (typeof raw.type !== `string` || !LAYOUT_TYPES.includes(raw.type as LayoutType)) return undefined;
   const type = raw.type as LayoutType;
   const d = defaultLayout(type);
-  return normalizeLayout({ type, count: typeof raw.count === `number` ? raw.count : d.count, rows: typeof raw.rows === `number` ? raw.rows : d.rows, shape: isPathShape(raw.shape) ? raw.shape : undefined, direction: isPathDirection(raw.direction) ? raw.direction : undefined });
+  return normalizeLayout({
+    type,
+    count: typeof raw.count === `number` ? raw.count : d.count,
+    rows: typeof raw.rows === `number` ? raw.rows : d.rows,
+    perColumn: typeof raw.perColumn === `number` ? raw.perColumn : d.perColumn,
+    title: raw.title !== false,
+    shape: isPathShape(raw.shape) ? raw.shape : undefined,
+    direction: isPathDirection(raw.direction) ? raw.direction : undefined,
+  });
 }
 
 // Rounds to one decimal.
@@ -116,7 +148,9 @@ function edgeT(dx: number, dy: number, rx: number, ry: number): number {
 }
 
 // Builds the elements and the slots of a structure for a page. The result depends only on the arguments.
-export function buildStructure(layout: LayoutSettings, page: PageSettings): Structure {
+export function buildStructure(settings: LayoutSettings, page: PageSettings): Structure {
+  // Every number is whole and inside its limits, whatever the settings that are given.
+  const layout = normalizeLayout(settings);
   const W = page.width;
   const H = page.height;
   const M = Math.round(Math.min(W, H) * 0.05);
@@ -124,7 +158,9 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
   const T = Math.round(Math.min(H * 0.1, W * 0.14));
   const x0 = M;
   const x1 = W - M;
-  const y0 = M + T + Math.round(G * 1.5);
+  // The title zone is at the top of the page; without it the zones start at the margin.
+  const hasTitle = hasTitleOption(layout.type) && layout.title;
+  const y0 = hasTitle ? M + T + Math.round(G * 1.5) : M;
   const y1 = H - M;
   const width = x1 - x0;
   const height = y1 - y0;
@@ -143,7 +179,9 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
     slots.push({ x: r1(x), y: r1(y), width: r1(w), height: r1(h), shape });
   };
   // Adds the slot of the title, at the top of the page.
-  const titleSlot = (): void => slot(M, M, W - 2 * M, T, `rect`);
+  const titleSlot = (): void => {
+    if (hasTitle) slot(M, M, W - 2 * M, T, `rect`);
+  };
 
   if (layout.type === `linear` || layout.type === `skyscraper`) {
     titleSlot();
@@ -158,8 +196,9 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
         const arrowLen = height * 0.08;
         link(`arrow`, [[colX + colW / 2, y0], [colX + colW / 2, y0 + arrowLen]]);
         const top = y0 + arrowLen + G;
-        const h = (y1 - top - 3 * G) / 4;
-        for (let k = 0; k < 4; k++) slot(colX, top + k * (h + G), colW, h, `rect`);
+        const rowsN = layout.perColumn;
+        const h = (y1 - top - (rowsN - 1) * G) / rowsN;
+        for (let k = 0; k < rowsN; k++) slot(colX, top + k * (h + G), colW, h, `rect`);
       }
     }
   } else if (layout.type === `vertical`) {
@@ -168,8 +207,9 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
     for (let i = 0; i < n; i++) {
       const colX = x0 + i * (colW + G);
       link(`arrow`, [[colX + colW * 0.07, y0], [colX + colW * 0.07, y1]]);
-      const h = (height - 3 * G) / 4;
-      for (let k = 0; k < 4; k++) slot(colX + colW * 0.17, y0 + k * (h + G), colW * 0.83, h, `rect`);
+      const rowsN = layout.perColumn;
+      const h = (height - (rowsN - 1) * G) / rowsN;
+      for (let k = 0; k < rowsN; k++) slot(colX + colW * 0.17, y0 + k * (h + G), colW * 0.83, h, `rect`);
     }
   } else if (layout.type === `modular`) {
     titleSlot();
@@ -177,7 +217,7 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
     const rows = layout.rows;
     const cellW = (width - (n - 1) * sep) / n;
     const cellH = (height - (rows - 1) * sep) / rows;
-    link(`line`, [[x0, y0 - G * 0.75], [x1, y0 - G * 0.75]]);
+    if (hasTitle) link(`line`, [[x0, y0 - G * 0.75], [x1, y0 - G * 0.75]]);
     for (let i = 1; i < n; i++) link(`line`, [[x0 + i * (cellW + sep) - sep / 2, y0], [x0 + i * (cellW + sep) - sep / 2, y1]]);
     for (let j = 1; j < rows; j++) link(`line`, [[x0, y0 + j * (cellH + sep) - sep / 2], [x1, y0 + j * (cellH + sep) - sep / 2]]);
     for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) slot(x0 + i * (cellW + sep), y0 + j * (cellH + sep), cellW, cellH, `rect`);
@@ -250,7 +290,8 @@ export function buildStructure(layout: LayoutSettings, page: PageSettings): Stru
     const crx = popcorn ? (W - 2 * M) * 0.14 : (W - 2 * M) * 0.2;
     const cry = popcorn ? aH * 0.07 : aH * 0.1;
     slot(cx - crx, cy - cry, 2 * crx, 2 * cry, `ellipse`);
-    const f = Math.min(1, Math.max(0.6, 1.2 - n * 0.05));
+    // The more bubbles, the smaller they are (the popcorn can have up to twenty).
+    const f = Math.min(1, Math.max(popcorn ? 0.3 : 0.6, 1.2 - n * 0.05));
     const sizes = popcorn ? [0.85, 1, 1.15] : [1];
     for (let i = 0; i < n; i++) {
       const k = sizes[i % sizes.length];

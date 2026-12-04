@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.90.0
+
+English
+
+More settings for each structure of the page. The number of columns, of items, of steps or of bubbles has wider limits and starts at one where it makes sense: linear 1 to 6 columns, vertical 1 to 6 arrows (so a single arrow is possible), skyscraper 1 to 8, modular 1 to 6 columns and 1 to 6 rows, radial 1 to 16 items around the centre, path 2 to 10 steps, popcorn 2 to 20 bubbles. A new setting, Number of zones per column (1 to 8, 4 as before), is shown for the linear and the vertical structures. A new setting, Title zone, turns off the zone at the top of the page for every structure that has one (it does not exist for the radial and the popcorn, whose centre is the title); the other zones then start at the top. Turning the title on or off keeps what is drawn in the other zones in their zones; what was in the title is left free on the page. The popcorn makes its bubbles smaller when there are many of them, so that they never overlap. Files of earlier versions are read as they were: four zones per column and a title zone.
+
+Français
+
+Plus de réglages pour chaque structure de la page. Le nombre de colonnes, d'éléments, d'étapes ou de bulles a des limites plus larges et commence à un là où cela a du sens : linéaire de 1 à 6 colonnes, vertical de 1 à 6 flèches (une seule flèche est donc possible), gratte-ciel de 1 à 8, modulaire de 1 à 6 colonnes et de 1 à 6 lignes, radial de 1 à 16 éléments autour du centre, chemin de 2 à 10 étapes, pop-corn de 2 à 20 bulles. Un nouveau réglage, Nombre de zones par colonne (de 1 à 8, 4 comme avant), apparaît pour les structures linéaire et verticale. Un nouveau réglage, Zone de titre, retire la zone du haut de la page pour toutes les structures qui en ont une (elle n'existe pas pour le radial et le pop-corn, dont le centre est le titre) ; les autres zones commencent alors en haut. Mettre ou retirer le titre garde ce qui est dessiné dans les autres zones dans leurs zones ; ce qui était dans le titre reste libre sur la page. Le pop-corn rapetisse ses bulles quand elles sont nombreuses, pour qu'elles ne se chevauchent jamais. Les fichiers des versions précédentes sont lus comme avant : quatre zones par colonne et une zone de titre.
+
 ## 0.80.1
 
 English

@@ -1,8 +1,8 @@
 // Pure operations on a whole document: applying new page settings and a new structure together.
 import type { SketchnoteDoc, PageSettings } from "./file-format";
 import { isStroked, SketchElement } from "./elements";
-import { remapZoneElements } from "./zone-content";
-import { buildStructure, LayoutSettings, sameLayout, Slot } from "./layout";
+import { remapZoneElements, withZone } from "./zone-content";
+import { buildStructure, hasTitleOption, LayoutSettings, sameLayout, Slot } from "./layout";
 
 // Moves and scales the frames of drawings so that each one keeps its place in its slot when the slots change (another number of zones, another structure, another
 // page size). A frame keeps its distance from the centre of its slot and its size, both in proportion to the slot, so that a drawing made larger than its slot stays
@@ -33,6 +33,26 @@ export function remapFrames(elements: SketchElement[], oldSlots: Slot[], newSlot
   });
 }
 
+const FILLER: Slot = { x: 0, y: 0, width: 1, height: 1, shape: `rect` };
+
+// A zone of the content of a page (a frame of a drawing note is not one).
+const zoned = (e: SketchElement): e is SketchElement & { slot: number } => e.slot !== undefined && e.type !== `drawing`;
+
+// How many zones a structure lacks at the front: one for a structure whose title zone is left out (the first zone of a structure is its title, or its centre).
+const missingAtFront = (layout: LayoutSettings | null): number => (layout !== null && hasTitleOption(layout.type) && !layout.title ? 1 : 0);
+
+// Makes what is drawn in the zones follow its zone when the structure changes. The number of a zone counts the title: a structure without a title has no zone number 0, so that the zones
+// that stay keep their content when the title is turned on or off (what was in the title is left free when the title is turned off).
+export function followZones(own: SketchElement[], oldLayout: LayoutSettings | null, oldSlots: Slot[], newLayout: LayoutSettings | null, newSlots: Slot[]): SketchElement[] {
+  const oldFront = missingAtFront(oldLayout);
+  const newFront = missingAtFront(newLayout);
+  if (oldFront === 0 && newFront === 0) return remapZoneElements(own, oldSlots, newSlots);
+  const counted = own.map((e) => (zoned(e) ? withZone(e, e.slot + oldFront) : e));
+  const kept = counted.map((e) => (zoned(e) && e.slot < newFront ? withZone(e, undefined) : e));
+  const remapped = remapZoneElements(kept, [...Array<Slot>(oldFront).fill(FILLER), ...oldSlots], [...Array<Slot>(newFront).fill(FILLER), ...newSlots]);
+  return remapped.map((e) => (zoned(e) ? withZone(e, e.slot - newFront) : e));
+}
+
 // Returns the document with new page settings and a new structure (or none). A zone has no frame any more: the dotted places are the slots of the structure, and what is drawn in a
 // zone carries its number.
 // The elements of the structure (group `structure`) are made again when the structure or the page size changes, and removed when the structure is removed.
@@ -42,7 +62,7 @@ export function applySettings(doc: SketchnoteDoc, page: PageSettings, layout: La
   const own = doc.elements.filter((e) => e.group !== `structure`);
   const oldSlots = doc.layout === null ? [] : buildStructure(doc.layout, doc.page).slots;
   // What is drawn in a zone follows its zone; the frames of drawing notes that a page of an earlier version may still hold follow their zones too.
-  const follow = (slots: Slot[]): SketchElement[] => remapFrames(remapZoneElements(own, oldSlots, slots), oldSlots, slots);
+  const follow = (slots: Slot[]): SketchElement[] => remapFrames(followZones(own, doc.layout, oldSlots, layout, slots), oldSlots, slots);
   if (layout === null) return { ...doc, page, layout: null, elements: follow([]) };
   const sizeChanged = page.width !== doc.page.width || page.height !== doc.page.height;
   if (sizeChanged || !sameLayout(doc.layout, layout)) {

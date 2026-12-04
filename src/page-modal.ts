@@ -4,7 +4,7 @@ import { ConfirmModal } from "./confirm-modal";
 import { MAX_PAGE_SIZE, MIN_PAGE_SIZE, PageSettings, Pattern } from "./file-format";
 import { t } from "./i18n";
 import { isPathDirection, isPathShape, PATH_DIRECTIONS, PATH_SHAPES, PathDirection, PathShape } from "./path-route";
-import { defaultLayout, LAYOUT_LIMITS, LAYOUT_TYPES, LayoutSettings, LayoutType, normalizeLayout, ROW_LIMITS } from "./layout";
+import { defaultLayout, hasPerColumn, hasTitleOption, LAYOUT_LIMITS, LAYOUT_TYPES, LayoutSettings, LayoutType, normalizeLayout, PER_COLUMN_LIMITS, ROW_LIMITS } from "./layout";
 import { addColorSwatch } from "./color-modal";
 import { changeBackground, changeInk, changeOrientation, changePalette, changePreset, changeSize, changeStyle, detectPreset, PresetId } from "./page-settings";
 import { MAX_PALETTE, MIN_PALETTE } from "./color";
@@ -248,6 +248,17 @@ export class PageModal extends Modal {
     new Setting(el)
       .setName(labels[layout.type])
       .addSlider((s) => s.setLimits(limits.min, limits.max, 1).setValue(layout.count).setDynamicTooltip().onChange((v) => this.apply(this.page, normalizeLayout({ ...layout, count: v }))));
+    if (hasPerColumn(layout.type)) {
+      new Setting(el)
+        .setName(t(`Nombre de zones par colonne`))
+        .addSlider((s) => s.setLimits(PER_COLUMN_LIMITS.min, PER_COLUMN_LIMITS.max, 1).setValue(layout.perColumn).setDynamicTooltip().onChange((v) => this.apply(this.page, normalizeLayout({ ...layout, perColumn: v }))));
+    }
+    if (hasTitleOption(layout.type)) {
+      new Setting(el)
+        .setName(t(`Zone de titre`))
+        .setDesc(t(`Une zone en haut de la page pour le titre. Sans elle, les autres zones remontent et gardent leur contenu.`))
+        .addToggle((toggle) => toggle.setValue(layout.title).onChange((v) => this.apply(this.page, normalizeLayout({ ...layout, title: v }))));
+    }
     if (layout.type === `path`) {
       // The route of the arrow: its form, and the side of the page where it starts and the one where it arrives.
       const shapes: Record<PathShape, string> = { snake: t(`Serpent`), zigzag: t(`Zigzag`), steps: t(`Marches`), diagonal: t(`Ligne droite`) };

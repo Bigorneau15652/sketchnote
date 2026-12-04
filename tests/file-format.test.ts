@@ -90,7 +90,7 @@ test(`une couleur de trait invalide est refusee`, () => {
 
 test(`une structure et des elements s'ecrivent puis se relisent a l'identique`, () => {
   const doc = createEmptyDoc();
-  doc.layout = { type: `modular`, count: 3, rows: 2 };
+  doc.layout = { type: `modular`, count: 3, rows: 2, perColumn: 4, title: true };
   doc.elements = [{ id: `s1`, group: `structure`, type: `line`, points: [[1, 2], [3, 4]], stroke: `#000000`, strokeWidth: 3 }];
   const result = parseSketchnote(serializeSketchnote(doc));
   assert.equal(result.ok, true);
@@ -102,7 +102,7 @@ test(`une structure inconnue est refusee et ses nombres sont bornes`, () => {
   assert.equal(parseSketchnote(fileWith((d) => (d.layout = `radial`))).ok, false);
   const r = parseSketchnote(fileWith((d) => (d.layout = { type: `radial`, count: 999 })));
   assert.equal(r.ok, true);
-  if (r.ok) assert.equal(r.doc.layout?.count, 12);
+  if (r.ok) assert.equal(r.doc.layout?.count, 16);
 });
 
 test(`un element invalide refuse le fichier avec son numero`, () => {

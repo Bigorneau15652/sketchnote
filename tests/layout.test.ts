@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyDoc, PageSettings } from "../src/file-format";
 import { readElements } from "../src/elements";
-import { buildStructure, defaultLayout, LAYOUT_LIMITS, LAYOUT_TYPES, LayoutSettings, normalizeLayout, readLayout, ROW_LIMITS, sameLayout, Slot } from "../src/layout";
+import { buildStructure, defaultLayout, hasPerColumn, hasTitleOption, LAYOUT_LIMITS, LAYOUT_TYPES, LayoutSettings, normalizeLayout, PER_COLUMN_LIMITS, readLayout, ROW_LIMITS, sameLayout, Slot } from "../src/layout";
 
 // Pages of several formats and orientations, from the smallest custom size to a large one.
 const PAGES: [number, number][] = [[794, 1123], [1123, 794], [1280, 720], [720, 1280], [1000, 1000], [559, 794], [1587, 1123], [300, 300]];
@@ -15,8 +15,12 @@ function allLayouts(): LayoutSettings[] {
   for (const type of LAYOUT_TYPES) {
     const l = LAYOUT_LIMITS[type];
     for (let count = l.min; count <= l.max; count++) {
-      if (type === `modular`) for (let rows = ROW_LIMITS.min; rows <= ROW_LIMITS.max; rows++) out.push({ type, count, rows });
-      else out.push({ type, count, rows: ROW_LIMITS.default });
+      const base = { type, count, rows: ROW_LIMITS.default, perColumn: PER_COLUMN_LIMITS.default, title: true };
+      if (type === `modular`) for (let rows = ROW_LIMITS.min; rows <= ROW_LIMITS.max; rows++) out.push({ ...base, rows });
+      else out.push(base);
+      // Without the title zone, and with the fewest and the most zones in a column.
+      out.push({ ...base, title: false });
+      if (hasPerColumn(type)) for (const perColumn of [PER_COLUMN_LIMITS.min, PER_COLUMN_LIMITS.max]) out.push({ ...base, perColumn });
     }
   }
   return out;
@@ -99,16 +103,17 @@ test(`les traits de la structure prennent la couleur de trait de la page`, () =>
 });
 
 test(`les nombres sont ramenes dans les limites`, () => {
-  assert.deepEqual(normalizeLayout({ type: `linear`, count: 99, rows: 99 }), { type: `linear`, count: 4, rows: 4 });
-  assert.deepEqual(normalizeLayout({ type: `popcorn`, count: -3, rows: 0 }), { type: `popcorn`, count: 4, rows: 1 });
+  assert.deepEqual(normalizeLayout({ type: `linear`, count: 99, rows: 99, perColumn: 99, title: true }), { type: `linear`, count: 6, rows: 6, perColumn: 8, title: true });
+  assert.deepEqual(normalizeLayout({ type: `popcorn`, count: -3, rows: 0, perColumn: 0, title: false }), { type: `popcorn`, count: 2, rows: 1, perColumn: 1, title: false });
   assert.equal(normalizeLayout({ type: `radial`, count: 5.6, rows: 2 }).count, 6);
   assert.equal(normalizeLayout({ type: `radial`, count: NaN, rows: 2 }).count, LAYOUT_LIMITS.radial.default);
 });
 
 test(`la structure d'un fichier est lue avec controle`, () => {
   assert.equal(readLayout(null), null);
-  assert.deepEqual(readLayout({ type: `skyscraper`, count: 4 }), { type: `skyscraper`, count: 4, rows: ROW_LIMITS.default });
-  assert.deepEqual(readLayout({ type: `linear`, count: 40, rows: `x` }), { type: `linear`, count: 4, rows: ROW_LIMITS.default });
+  assert.deepEqual(readLayout({ type: `skyscraper`, count: 4 }), { type: `skyscraper`, count: 4, rows: ROW_LIMITS.default, perColumn: 4, title: true });
+  assert.deepEqual(readLayout({ type: `linear`, count: 40, rows: `x` }), { type: `linear`, count: 6, rows: ROW_LIMITS.default, perColumn: 4, title: true });
+  assert.deepEqual(readLayout({ type: `vertical`, count: 2, perColumn: 3, title: false }), { type: `vertical`, count: 2, rows: ROW_LIMITS.default, perColumn: 3, title: false });
   for (const bad of [`radial`, 5, [], { type: `autre` }, { type: 7 }, {}]) assert.equal(readLayout(bad), undefined, JSON.stringify(bad));
 });
 
@@ -119,4 +124,51 @@ test(`deux reglages sont identiques si le type et le nombre sont les memes`, () 
   assert.equal(sameLayout({ type: `linear`, count: 2, rows: 1 }, { type: `linear`, count: 2, rows: 4 }), true);
   assert.equal(sameLayout({ type: `modular`, count: 2, rows: 1 }, { type: `modular`, count: 2, rows: 4 }), false);
   assert.equal(sameLayout(defaultLayout(`linear`), defaultLayout(`vertical`)), false);
+});
+
+test(`le nombre de zones par colonne regle les structures lineaire et verticale`, () => {
+  for (const type of [`linear`, `vertical`] as const) {
+    for (let perColumn = PER_COLUMN_LIMITS.min; perColumn <= PER_COLUMN_LIMITS.max; perColumn++) {
+      for (const count of [1, 3]) {
+        const { slots } = buildStructure({ ...defaultLayout(type), count, perColumn }, pageOf(1123, 794));
+        assert.equal(slots.length, 1 + count * perColumn, `${type} ${count}x${perColumn}`);
+      }
+    }
+  }
+  // A structure that has no columns of zones ignores the number.
+  assert.equal(buildStructure({ ...defaultLayout(`skyscraper`), count: 3, perColumn: 7 }, pageOf(1123, 794)).slots.length, 4);
+});
+
+test(`une seule colonne ou une seule fleche est possible`, () => {
+  const vertical = buildStructure({ ...defaultLayout(`vertical`), count: 1 }, pageOf(1123, 794));
+  assert.equal(vertical.elements.filter((e) => e.type === `arrow`).length, 1);
+  const linear = buildStructure({ ...defaultLayout(`linear`), count: 1 }, pageOf(1123, 794));
+  assert.equal(linear.elements.filter((e) => e.type === `line`).length, 0);
+  assert.equal(buildStructure({ ...defaultLayout(`skyscraper`), count: 1 }, pageOf(1123, 794)).slots.length, 2);
+});
+
+test(`sans zone de titre la premiere zone est au haut de la page et la structure n'a plus sa ligne du haut`, () => {
+  const page = pageOf(1123, 794);
+  for (const type of LAYOUT_TYPES) {
+    const withTitle = buildStructure({ ...defaultLayout(type), title: true }, page);
+    const without = buildStructure({ ...defaultLayout(type), title: false }, page);
+    if (!hasTitleOption(type)) {
+      // The radial and the popcorn structures have no title zone: the number changes nothing.
+      assert.deepEqual(without.slots, withTitle.slots, type);
+      continue;
+    }
+    assert.equal(without.slots.length, withTitle.slots.length - 1, type);
+    assert.ok(Math.min(...without.slots.map((z) => z.y)) < Math.min(...withTitle.slots.slice(1).map((z) => z.y)), type);
+  }
+  const modular = (title: boolean) => buildStructure({ ...defaultLayout(`modular`), title }, page).elements.filter((e) => e.type === `line`).length;
+  assert.equal(modular(false), modular(true) - 1);
+});
+
+test(`la zone de titre et le nombre par colonne font partie des reglages comparés`, () => {
+  assert.equal(sameLayout(defaultLayout(`linear`), { ...defaultLayout(`linear`), perColumn: 3 }), false);
+  assert.equal(sameLayout(defaultLayout(`vertical`), { ...defaultLayout(`vertical`), title: false }), false);
+  assert.equal(sameLayout(defaultLayout(`skyscraper`), { ...defaultLayout(`skyscraper`), perColumn: 3 }), true);
+  assert.equal(sameLayout(defaultLayout(`radial`), { ...defaultLayout(`radial`), title: false }), true);
+  // An old file has neither: the structure is the one it always was.
+  assert.deepEqual(readLayout({ type: `linear`, count: 2, rows: 2 }), { ...defaultLayout(`linear`) });
 });
