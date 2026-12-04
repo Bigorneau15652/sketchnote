@@ -6,9 +6,9 @@ export function isSafeColor(value: unknown): value is string {
 }
 
 export const MIN_PALETTE = 3;
-export const MAX_PALETTE = 5;
+export const MAX_PALETTE = 8;
 
-// Tells whether a value is a palette: 3 to 5 safe colours.
+// Tells whether a value is a palette: 3 to 8 safe colours.
 export function isPalette(value: unknown): value is string[] {
   return Array.isArray(value) && value.length >= MIN_PALETTE && value.length <= MAX_PALETTE && value.every(isSafeColor);
 }

@@ -5,6 +5,7 @@ import { App, Modal, setIcon, Setting } from "obsidian";
 import { t } from "./i18n";
 import { Hsl, hexToHsl, hslToHex, hslToRgb, hsToWheel, luminanceToSlider, normalizeHex, sliderToLuminance, usableLuminance, wheelToHs } from "./hsl";
 import { toHex6 } from "./page-background";
+import { isSafeColor } from "./color";
 import { FILL_STYLES, FillStyle } from "./elements";
 import { swatchBackground } from "./swatches";
 
@@ -28,6 +29,8 @@ export interface ColorOptions {
   fill?: boolean;
   style?: FillStyle;
   none?: boolean;
+  // The colours of the palette of the page, shown as swatches that a click chooses.
+  palette?: string[];
 }
 
 export class ColorModal extends Modal {
@@ -73,6 +76,8 @@ export class ColorModal extends Modal {
     this.tick = stage.createDiv({ cls: `sketchnote-wheel-tick` });
     this.handle = stage.createDiv({ cls: `sketchnote-wheel-handle` });
     this.listenWheel(canvas);
+
+    if (this.options.palette && this.options.palette.length > 0) this.buildPaletteRow(el, this.options.palette);
 
     this.slider(el, `hue`, t(`Teinte`), 0, 359, (v) => this.set({ ...this.hsl, h: v, l: usableLuminance(this.hsl.l) }));
     this.slider(el, `sat`, t(`Saturation`), 0, 100, (v) => this.set({ ...this.hsl, s: v, l: usableLuminance(this.hsl.l) }));
@@ -120,6 +125,20 @@ export class ColorModal extends Modal {
           }),
       );
     this.refresh();
+  }
+
+  // Adds the row of the colours of the palette of the page: a round swatch for each colour, and a click chooses it.
+  private buildPaletteRow(parent: HTMLElement, palette: string[]): void {
+    const row = parent.createDiv({ cls: `sketchnote-color-row sketchnote-color-palette` });
+    row.createSpan({ cls: `sketchnote-color-label`, text: t(`Palette`) });
+    for (const color of palette) {
+      if (!isSafeColor(color)) continue;
+      const b = row.createEl(`button`, { cls: `sketchnote-color-palette-swatch` });
+      b.style.background = color;
+      b.setAttribute(`aria-label`, color.toUpperCase());
+      b.setAttribute(`title`, color.toUpperCase());
+      b.addEventListener(`click`, () => this.set(hexToHsl(toHex6(color))));
+    }
   }
 
   // Adds the row of the fill: the four patterns and the button that takes the colour away.

@@ -1443,9 +1443,14 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     const b = row.createEl(`button`, { cls: `sketchdraw-swatch` });
     b.setAttribute(`aria-label`, `${t(`Couleur de l'ombre`)} : ${t(`double clic pour changer`)}`);
     b.addEventListener(`dblclick`, () => {
-      new ColorModal(this.app, this.currentStyle().shadowColor, (choice: ColorChoice) => {
-        if (choice.color !== null) this.change({ shadowColor: choice.color });
-      }).open();
+      new ColorModal(
+        this.app,
+        this.currentStyle().shadowColor,
+        (choice: ColorChoice) => {
+          if (choice.color !== null) this.change({ shadowColor: choice.color });
+        },
+        { palette: this.paletteOf() },
+      ).open();
     });
     this.shadowSwatch = b;
     this.folds.push({ el: row, visible });
@@ -1633,9 +1638,14 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
 
   // Opens the window of the colours for the border (the line): the colour chosen is applied to the selection.
   protected openStrokeColor(): void {
-    new ColorModal(this.app, this.currentStyle().stroke, (choice: ColorChoice) => {
-      if (choice.color !== null) this.change({ stroke: choice.color });
-    }).open();
+    new ColorModal(
+      this.app,
+      this.currentStyle().stroke,
+      (choice: ColorChoice) => {
+        if (choice.color !== null) this.change({ stroke: choice.color });
+      },
+      { palette: this.paletteOf() },
+    ).open();
   }
 
   // Opens the window of the colours for the fill, with the patterns and the button for no colour: the colour and its pattern (or no colour) are applied to the selection.
@@ -1645,7 +1655,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
       this.app,
       s.fill ?? this.paletteOf()[1] ?? `#c0392b`,
       (choice: ColorChoice) => this.change(choice.color === null ? { fill: null } : { fill: choice.color, fillStyle: choice.style }),
-      { fill: true, style: s.fillStyle, none: s.fill === null },
+      { fill: true, style: s.fillStyle, none: s.fill === null, palette: this.paletteOf() },
     ).open();
   }
 

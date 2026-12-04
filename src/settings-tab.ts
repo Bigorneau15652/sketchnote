@@ -199,6 +199,11 @@ export class SketchnoteSettingTab extends PluginSettingTab {
         });
       });
 
+    new Setting(containerEl)
+      .setName(t(`Réglages de la page à la création`))
+      .setDesc(t(`Ouvre la fenêtre des réglages de la page (format, orientation, fond, structure) dès qu'un nouveau sketchnote est créé.`))
+      .addToggle((toggle) => toggle.setValue(this.plugin.settingsData.pageSettingsOnCreate).onChange((value) => void this.plugin.changeSettings({ pageSettingsOnCreate: value })));
+
     new Setting(containerEl).setName(t(`Mode zen`)).setHeading();
     new Setting(containerEl)
       .setName(t(`Plein écran en mode zen`))

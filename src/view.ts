@@ -400,13 +400,14 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
   // ---------------------------------------------------------------------------------------------------------------- page settings
 
   // Opens the window of page settings.
-  private openPageSettings(): void {
+  openPageSettings(): void {
     new PageModal(
       this.app,
       this.doc.page,
       this.doc.layout,
       (page, layout) => this.commit(applySettings(this.doc, page, layout), true),
       (page, layout) => this.replacesEditedStructure(page, layout),
+      { get: () => this.api.settings().paletteStore, set: (store) => void this.api.updateSettings({ paletteStore: store }) },
     ).open();
   }
 

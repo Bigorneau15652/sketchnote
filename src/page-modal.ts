@@ -1,5 +1,5 @@
 // The window that sets up the page: format, orientation, size, background style, background colour and default ink.
-import { App, Modal, Setting } from "obsidian";
+import { App, Modal, Notice, Setting } from "obsidian";
 import { ConfirmModal } from "./confirm-modal";
 import { MAX_PAGE_SIZE, MIN_PAGE_SIZE, PageSettings, Pattern } from "./file-format";
 import { t } from "./i18n";
@@ -8,12 +8,23 @@ import { defaultLayout, LAYOUT_LIMITS, LAYOUT_TYPES, LayoutSettings, LayoutType,
 import { addColorSwatch } from "./color-modal";
 import { changeBackground, changeInk, changeOrientation, changePalette, changePreset, changeSize, changeStyle, detectPreset, PresetId } from "./page-settings";
 import { MAX_PALETTE, MIN_PALETTE } from "./color";
+import { NameModal } from "./name-modal";
+import { addPalette, allPalettes, matchPalette, PaletteEntry, PaletteStore, removePalette, updatePalette } from "./palettes";
+
+// What the window needs to keep the palettes of the user in the settings of the plugin.
+export interface PaletteAccess {
+  get(): PaletteStore;
+  set(store: PaletteStore): void;
+}
 
 export class PageModal extends Modal {
   private page: PageSettings;
   private layout: LayoutSettings | null;
   private readonly onChange: (page: PageSettings, layout: LayoutSettings | null) => void;
   private readonly losesWork: (page: PageSettings, layout: LayoutSettings | null) => boolean;
+  private readonly palettes: PaletteAccess | null;
+  // The palette that the colours of the page come from (null: colours of the user that are not kept under a name).
+  private paletteId: string | null = null;
 
   // Creates the window with the current page settings and structure, a function called after each change, and a function that tells whether a change
   // would replace a structure that the user has edited (then the window asks first).
@@ -23,8 +34,11 @@ export class PageModal extends Modal {
     layout: LayoutSettings | null,
     onChange: (page: PageSettings, layout: LayoutSettings | null) => void,
     losesWork: (page: PageSettings, layout: LayoutSettings | null) => boolean,
+    palettes: PaletteAccess | null = null,
   ) {
     super(app);
+    this.palettes = palettes;
+    this.paletteId = palettes ? matchPalette(page.palette, palettes.get())?.id ?? null : null;
     this.page = page;
     this.layout = layout;
     this.onChange = onChange;
@@ -119,12 +133,30 @@ export class PageModal extends Modal {
     this.buildLayoutFields(el);
   }
 
-  // Builds the palette of the page: 3 to 5 colours, offered first in the drawing tools and copied into each new drawing. A colour picked in the window
-  // does not draw the window again, so that the picker stays open while the colour is chosen.
+  // Builds the palette of the page: a list of palettes (the eight that are ready to use and the ones of the user), then its 3 to 8 colours, offered first in the colour window. A colour
+  // picked in the window does not draw the window again, so that the picker stays open while the colour is chosen.
   private buildPaletteFields(el: HTMLElement): void {
+    const store = this.palettes?.get() ?? null;
+    if (store && this.palettes) {
+      const entries = allPalettes(store);
+      const chosen = this.paletteId ? entries.find((p) => p.id === this.paletteId) ?? null : null;
+      new Setting(el)
+        .setName(t(`Palette`))
+        .setDesc(t(`Huit palettes toutes faites et les vôtres. Choisir une palette remplace les couleurs de la page ; les couleurs se changent ensuite une à une.`))
+        .addDropdown((d) => {
+          d.addOption(`none`, t(`Couleurs personnelles`));
+          for (const p of entries) d.addOption(p.id, p.edited ? `${p.name} *` : p.name);
+          d.setValue(chosen ? chosen.id : `none`).onChange((v) => {
+            const found = entries.find((p) => p.id === v) ?? null;
+            this.paletteId = found ? found.id : null;
+            if (found) this.commitChange(changePalette(this.page, found.colors), this.layout);
+            else this.build();
+          });
+        });
+    }
     const setting = new Setting(el)
-      .setName(t(`Palette de la page`))
-      .setDesc(t(`De 3 à 5 couleurs proposées en premier dans les outils de dessin. Elles sont copiées dans chaque nouveau dessin.`));
+      .setName(t(`Couleurs de la palette`))
+      .setDesc(t(`De 3 à 8 couleurs proposées en premier dans la fenêtre des couleurs. Elles sont copiées dans chaque nouveau dessin.`));
     this.page.palette.forEach((color, i) => {
       addColorSwatch(setting.controlEl, this.app, color, t(`Autre couleur`), (v) => {
         const next = this.page.palette.map((x, j) => (j === i ? v : x));
@@ -136,6 +168,57 @@ export class PageModal extends Modal {
     }
     if (this.page.palette.length > MIN_PALETTE) {
       setting.addExtraButton((b) => b.setIcon(`minus`).setTooltip(t(`Retirer la dernière couleur`)).onClick(() => this.commitChange(changePalette(this.page, this.page.palette.slice(0, -1)), this.layout)));
+    }
+    if (store && this.palettes) this.buildPaletteActions(el, store, this.palettes);
+  }
+
+  // Builds the buttons that keep the colours of the page as a palette: save (in the palette that was chosen, or under a new name), save under a new name, delete (a palette of the user)
+  // or put back (a palette that is ready to use and was changed).
+  private buildPaletteActions(el: HTMLElement, store: PaletteStore, access: PaletteAccess): void {
+    const entries = allPalettes(store);
+    const current: PaletteEntry | null = this.paletteId ? entries.find((p) => p.id === this.paletteId) ?? null : null;
+    const row = new Setting(el).setName(t(`Garder ces couleurs`));
+    const askName = (proposed: string): void => {
+      new NameModal(this.app, t(`Nouvelle palette`), t(`Nom de la palette`), proposed, (name) => {
+        const added = addPalette(access.get(), name, this.page.palette);
+        if (!added) {
+          new Notice(t(`La palette n'a pas pu être enregistrée : le nom est vide ou il y a déjà vingt palettes.`));
+          return;
+        }
+        access.set(added.store);
+        this.paletteId = added.id;
+        this.build();
+      }).open();
+    };
+    if (current) {
+      row.addExtraButton((b) =>
+        b.setIcon(`save`).setTooltip(t(`Enregistrer dans la palette {0}`, current.name)).onClick(() => {
+          const next = updatePalette(access.get(), current.id, this.page.palette);
+          if (next) access.set(next);
+          this.build();
+        }),
+      );
+    }
+    row.addExtraButton((b) => b.setIcon(`copy-plus`).setTooltip(t(`Enregistrer sous un nouveau nom`)).onClick(() => askName(``)));
+    if (current && !current.preset) {
+      row.addExtraButton((b) =>
+        b.setIcon(`trash-2`).setTooltip(t(`Supprimer la palette {0}`, current.name)).onClick(() => {
+          access.set(removePalette(access.get(), current.id));
+          this.paletteId = null;
+          this.build();
+        }),
+      );
+    }
+    if (current && current.preset && current.edited) {
+      row.addExtraButton((b) =>
+        b.setIcon(`rotate-ccw`).setTooltip(t(`Rétablir la palette {0} telle qu'elle était`, current.name)).onClick(() => {
+          const next = removePalette(access.get(), current.id);
+          access.set(next);
+          const back = allPalettes(next).find((p) => p.id === current.id);
+          if (back) this.commitChange(changePalette(this.page, back.colors), this.layout);
+          else this.build();
+        }),
+      );
     }
   }
 
