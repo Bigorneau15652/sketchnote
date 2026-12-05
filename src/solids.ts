@@ -132,10 +132,11 @@ function meshOf(data: SolidData): Mesh | null {
     case `parallelepiped`:
       return boxMesh(1.25, 0.85, 0.85 * dd, 0.35);
     case `pyramid`: {
+      // A pyramid on a triangle: three sides and the base.
       const d = dd;
-      const verts: V3[] = [[-0.5, 0.5, d / 2], [0.5, 0.5, d / 2], [0.5, 0.5, -d / 2], [-0.5, 0.5, -d / 2], [0, -0.5, 0]];
-      const faces = [[0, 1, 2, 3], [4, 0, 1], [4, 1, 2], [4, 2, 3], [4, 3, 0]].map((idx, group) => ({ idx, group }));
-      return { verts, faces, depthAt: verts[3], front: [0, 0.5, d / 2] };
+      const verts: V3[] = [[-0.5, 0.5, d / 2], [0.5, 0.5, d / 2], [0, 0.5, -d / 2], [0, -0.5, 0]];
+      const faces = [[0, 1, 2], [3, 0, 1], [3, 1, 2], [3, 2, 0]].map((idx, group) => ({ idx, group }));
+      return { verts, faces, depthAt: verts[2], front: [0, 0.5, d / 2] };
     }
     case `prism`: {
       const d = 1.1 * dd;

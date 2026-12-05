@@ -116,3 +116,16 @@ test(`chaque solide se dessine sous tous les angles sans point invalide`, () => 
     }
   }
 });
+
+test(`la pyramide a trois faces de cote et un dessous`, () => {
+  // The pyramid has four faces (three sides and the base): never more than three can be seen at once, and three are seen from some views.
+  let most = 0;
+  for (const yaw of [0, 40, 80, 120, 160, 200, 240, 280, 320]) {
+    for (const pitch of [-60, -20, 0, 20, 60]) {
+      const n = solidShapes({ ...DEFAULT_SOLID, kind: `pyramid`, yaw, pitch }, `#3366cc`).filter((x) => x.fill).length;
+      assert.ok(n <= 3, `${yaw} ${pitch} ${n}`);
+      most = Math.max(most, n);
+    }
+  }
+  assert.equal(most, 3);
+});
