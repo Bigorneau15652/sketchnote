@@ -82,7 +82,7 @@ export async function svgToCanvas(text: string, width: number, height: number): 
     img.onerror = () => reject(new Error(`image`));
     img.src = svgDataUrl(text);
   });
-  const canvas = document.createElement(`canvas`);
+  const canvas = createEl(`canvas`);
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext(`2d`);
@@ -124,7 +124,7 @@ export async function canvasToPdf(canvas: HTMLCanvasElement, scale: number, titl
 
 // Returns the bytes of the JPG file of a canvas, on a white ground (a JPG has no transparency). The quality is in percent.
 export async function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {
-  const flat = document.createElement(`canvas`);
+  const flat = createEl(`canvas`);
   flat.width = canvas.width;
   flat.height = canvas.height;
   const ctx = flat.getContext(`2d`);

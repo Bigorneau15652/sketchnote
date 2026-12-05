@@ -62,7 +62,10 @@ export function movePointTo<T extends PointsElement>(el: T, index: number, p: Po
 // Returns the line with a new point at the given place in the list (the new point has that index).
 export function insertPointAt<T extends PointsElement>(el: T, index: number, p: Point): T {
   const i = Math.max(0, Math.min(el.points.length, index));
-  return withPoints(el, [...el.points.slice(0, i), [r2(p[0]), r2(p[1])], ...el.points.slice(i)]);
+  const moved = withPoints(el, [...el.points.slice(0, i), [r2(p[0]), r2(p[1])], ...el.points.slice(i)]);
+  // The dots of an arrow stay on their points: the ones after the new point are numbered one more.
+  if (moved.type === `arrow` && moved.dots) return { ...moved, dots: moved.dots.map((n) => (n >= i ? n + 1 : n)) };
+  return moved;
 }
 
 // Returns the line without one point, or null when it would have fewer than two points left.
@@ -73,7 +76,15 @@ export function removePointAt<T extends PointsElement>(el: T, index: number): T 
     const inner = el.points.slice(1, -1);
     return inner.length >= 3 ? withPoints(el, [...inner, inner[0]]) : null;
   }
-  return withPoints(el, el.points.filter((_, i) => i !== index));
+  const kept = withPoints(el, el.points.filter((_, i) => i !== index));
+  // The dot of a point that is removed goes with it, and the dots after it are numbered one less (an arrow with no dot left keeps none).
+  if (kept.type === `arrow` && kept.dots) {
+    const dots = kept.dots.filter((n) => n !== index).map((n) => (n > index ? n - 1 : n));
+    const { dots: _d, dotRadius: _r, ...rest } = kept;
+    void [_d, _r];
+    return (dots.length > 0 ? { ...rest, dots, dotRadius: kept.dotRadius } : rest) as T;
+  }
+  return kept;
 }
 
 // Returns the point of a line that is the closest to a position: the number of the segment, the point on it and the distance. The segments are the straight ones between the
@@ -138,6 +149,15 @@ export function headShape(kind: Head, tip: Point, dir: Point, size: number): Hea
     }
     case `diamond`:
       return { lines: [], polygons: [[tip, back(size * 0.5, size * 0.3), back(size, 0), back(size * 0.5, -size * 0.3)]], circles: [] };
+    case `feather`: {
+      // The feathers of the tail of an arrow: three pairs of short strokes that start on the shaft and spread toward the tail (the tip is the very end of the tail).
+      const lines: Point[][] = [];
+      for (let k = 0; k < 3; k++) {
+        const out = size * 0.3 * k;
+        lines.push([back(out + size * 0.5, 0), back(out, size * 0.4)], [back(out + size * 0.5, 0), back(out, -size * 0.4)]);
+      }
+      return { lines, polygons: [], circles: [] };
+    }
   }
 }
 

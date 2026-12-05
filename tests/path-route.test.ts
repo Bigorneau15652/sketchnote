@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ArrowElement, EllipseElement } from "../src/elements";
+import { ArrowElement } from "../src/elements";
+import { drawnPoints } from "../src/linear";
 import { buildStructure, defaultLayout, LAYOUT_LIMITS, normalizeLayout, readLayout, sameLayout, Slot } from "../src/layout";
 import { DEFAULT_PATH_DIRECTION, DEFAULT_PATH_SHAPE, isPathDirection, isPathShape, PATH_DIRECTIONS, PATH_SHAPES, planRoute } from "../src/path-route";
 
@@ -97,9 +98,11 @@ test(`la structure dessine une fleche, un point par etape et une zone a cote, sa
       const page = { width: pw, height: ph, ink: `#1a1a1a`, background: `#ffffff`, palette: [`#1a1a1a`] } as never;
       const st = buildStructure({ type: `path`, count: n, rows: 2, shape, direction }, page);
       const arrows = st.elements.filter((e): e is ArrowElement => e.type === `arrow`);
-      const dots = st.elements.filter((e): e is EllipseElement => e.type === `ellipse`);
       assert.equal(arrows.length, 1, name);
-      assert.equal(dots.length, n, name);
+      assert.equal(st.elements.filter((e) => e.type === `ellipse`).length, 0, `${name} les points sont sur la fleche`);
+      const onArrow = arrows[0].dots ?? [];
+      assert.equal(onArrow.length, n, name);
+      const dots = onArrow.map((k) => ({ cx: arrows[0].points[k][0], cy: arrows[0].points[k][1], rx: arrows[0].dotRadius ?? 4 }));
       assert.equal(st.slots.length, n + 1, name);
       assert.ok(st.elements.every((e) => e.group === `structure`), name);
       const zones = st.slots.slice(1);
@@ -109,7 +112,8 @@ test(`la structure dessine une fleche, un point par etape et une zone a cote, sa
         // The zone is beside its point and does not cover it.
         const d = dots[i];
         assert.ok(!overlap(core(z), { x: d.cx - d.rx, y: d.cy - d.rx, w: 2 * d.rx, h: 2 * d.rx }), `${name} zone ${i} ne couvre pas son point`);
-        for (let k = 0; k + 1 < arrows[0].points.length; k++) assert.ok(!crosses(arrows[0].points[k], arrows[0].points[k + 1], core(z)), `${name} zone ${i} ne coupe pas la fleche`);
+        const drawn = drawnPoints(arrows[0]);
+        for (let k = 0; k + 1 < drawn.length; k++) assert.ok(!crosses(drawn[k], drawn[k + 1], core(z)), `${name} zone ${i} ne coupe pas la fleche`);
         for (let j = 0; j < i; j++) assert.ok(!overlap(core(z), core(zones[j])), `${name} zones ${j} et ${i} ne se chevauchent pas`);
       });
     }

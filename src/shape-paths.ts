@@ -4,7 +4,7 @@ import { iconData } from "./icon-registry";
 import getStroke from "perfect-freehand";
 import { RoughGenerator } from "roughjs/bin/generator";
 import { drawnPoints } from "./curves";
-import { ArrowElement, Border, DiamondElement, EllipseElement, FreedrawElement, headOf, IconElement, isClosedLine, LineElement, LineStyle, Point, RectElement, StrokedElement, TriangleElement } from "./elements";
+import { ArrowElement, Border, DiamondElement, EllipseElement, FreedrawElement, HeadLook, headOf, IconElement, isClosedLine, LineElement, LineStyle, Point, RectElement, StrokedElement, TriangleElement } from "./elements";
 import { arrowHeadShapes, HeadShape } from "./linear";
 import { brushMake as makeBrush, paramsFromFields, paramsOf } from "./brushes";
 import { formPath } from "./shape-forms";
@@ -113,12 +113,15 @@ function turn(angle: number | undefined, cx: number, cy: number): string | null 
 }
 
 // Turns the shape of an arrow head into pieces: its open lines, and its filled polygons and discs (filled with the colour of the line).
-function headPieces(shape: HeadShape, opts: Record<string, unknown>, salt: number): PathPiece[] {
+function headPieces(shape: HeadShape, opts: Record<string, unknown>, salt: number, look: HeadLook = `bordered`, fill?: string): PathPiece[] {
   const out: PathPiece[] = [];
   const base = (opts.seed as number) + salt;
   shape.lines.forEach((l, i) => out.push(...piecesOf(generator.linearPath(l, { ...opts, seed: base + i }))));
-  shape.polygons.forEach((poly, i) => out.push(...piecesOf(generator.polygon(poly, { ...opts, seed: base + 10 + i, fill: opts.stroke as string, fillStyle: `solid` }))));
-  shape.circles.forEach((c, i) => out.push(...piecesOf(generator.ellipse(c.c[0], c.c[1], 2 * c.r, 2 * c.r, { ...opts, seed: base + 20 + i, fill: opts.stroke as string, fillStyle: `solid` }))));
+  // The heads that have an inside: only the outline, filled with no border (the line has the colour of the fill), or filled with a border in the colour of the line (the usual look).
+  const inside = fill ?? (opts.stroke as string);
+  const style: Record<string, unknown> = look === `outline` ? { fill: undefined } : look === `solid` ? { fill: inside, fillStyle: `solid`, stroke: inside } : { fill: inside, fillStyle: `solid` };
+  shape.polygons.forEach((poly, i) => out.push(...piecesOf(generator.polygon(poly, { ...opts, seed: base + 10 + i, ...style }))));
+  shape.circles.forEach((c, i) => out.push(...piecesOf(generator.ellipse(c.c[0], c.c[1], 2 * c.r, 2 * c.r, { ...opts, seed: base + 20 + i, ...style }))));
   return out;
 }
 
@@ -372,6 +375,11 @@ function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths
 // Computes the paths of an element.
 function compute(el: StrokedElement): ElementPaths {
   const opts = roughOptions(el);
+  // The fill of an arrow is the colour of its heads: the line itself is never filled.
+  if (el.type === `arrow`) {
+    delete opts.fill;
+    delete opts.fillStyle;
+  }
   if (el.type === `icon`) return iconPaths(el, opts);
   // A picture: only its border is made here (the picture itself is drawn by the renderer), and only when it has one.
   if (el.type === `image`) {
@@ -410,8 +418,14 @@ function compute(el: StrokedElement): ElementPaths {
   if (el.type === `arrow`) {
     const heads = arrowHeadShapes(el);
     if (heads) {
-      pieces.push(...headPieces(heads.start, opts, 1), ...headPieces(heads.end, opts, 2));
+      pieces.push(...headPieces(heads.start, opts, 1, el.headLook, el.fill), ...headPieces(heads.end, opts, 2, el.headLook, el.fill));
     }
+    // The dots of the arrow (the steps of the path structure): a filled disc on each of the points that carry one.
+    (el.dots ?? []).forEach((n, i) => {
+      const at = el.points[n];
+      const r = el.dotRadius ?? 4;
+      if (at) pieces.push(...piecesOf(generator.ellipse(at[0], at[1], 2 * r, 2 * r, { ...opts, seed: ((opts.seed as number) ?? 1) + 30 + i, fill: opts.stroke as string, fillStyle: `solid` })));
+    });
   }
   return { pieces, transform: null };
 }

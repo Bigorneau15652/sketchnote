@@ -52,6 +52,10 @@ const ICONS: Record<string, string> = {
   "sketchnote-head-triangle": tag(`path`, { d: `M14 50H58`, ...line, "stroke-width": 8 }) + tag(`path`, { d: `M56 28L88 50L56 72Z`, fill: `currentColor`, stroke: `currentColor`, "stroke-linejoin": `round`, "stroke-width": 6 }),
   "sketchnote-head-dot": tag(`path`, { d: `M14 50H70`, ...line, "stroke-width": 8 }) + tag(`circle`, { cx: 76, cy: 50, r: 14, fill: `currentColor` }),
   "sketchnote-head-bar": tag(`path`, { d: `M14 50H84M84 26V74`, ...line, "stroke-width": 8 }),
+  "sketchnote-head-feather": tag(`path`, { d: `M14 50H84M30 28L48 50L30 72M46 28L64 50L46 72M62 28L80 50L62 72`, ...line, "stroke-linejoin": `round`, "stroke-width": 7 }),
+  "sketchnote-head-look-outline": tag(`path`, { d: `M22 22L82 50L22 78Z`, ...line, "stroke-linejoin": `round`, "stroke-width": 8 }),
+  "sketchnote-head-look-solid": tag(`path`, { d: `M22 22L82 50L22 78Z`, fill: `currentColor`, stroke: `none` }),
+  "sketchnote-head-look-bordered": tag(`path`, { d: `M22 22L82 50L22 78Z`, fill: `currentColor`, "fill-opacity": 0.35, stroke: `currentColor`, "stroke-linejoin": `round`, "stroke-width": 8 }),
   "sketchnote-head-diamond": tag(`path`, { d: `M14 50H52`, ...line, "stroke-width": 8 }) + tag(`path`, { d: `M52 50L70 30L88 50L70 70Z`, fill: `currentColor`, stroke: `currentColor`, "stroke-linejoin": `round`, "stroke-width": 5 }),
   // The letter A at four sizes, for the size of texts.
   "sketchnote-size-small": tag(`path`, { d: `M32 74L50 38L68 74M39 62H61`, ...line, "stroke-linejoin": `round`, "stroke-width": 7 }),

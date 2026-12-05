@@ -1,7 +1,7 @@
 // The list of the buttons on the right of a drawing: for each function a handle to move it, its pictogram, its name, a question mark that opens a short explanation and a box to show or
 // hide it; separations can be added between two groups and removed. It is used by the window of the first button of the column and by the settings of the plugin, and every change is
 // saved at once (the open drawings draw their column again). Same idea as the list of buttons of the plugin Bigorneau.
-import { App, Modal, Notice, setIcon } from "obsidian";
+import { App, Modal, Notice, Platform, setIcon } from "obsidian";
 import { t } from "./i18n";
 import { addSeparator, drawFunctions, DrawFunction, isSeparator, moveEntry, removeEntry, setHidden } from "./draw-functions";
 import { DEFAULT_TOOL_KEYS, isFunctionKeyId, isKeyTool, setToolKey, ToolKeys } from "./tool-keys";
@@ -94,7 +94,7 @@ export function renderDrawButtonList(el: HTMLElement, host: ButtonsHost): void {
         });
       } else if (isFunctionKeyId(fn.id)) {
         // A function that is not a tool: its hotkey is the one chosen in the settings of Obsidian (the field is only a reminder, it cannot be typed in).
-        const text = commandHotkeyText(host.app, functionCommandId(fn.id), t(`Maj`));
+        const text = commandHotkeyText(host.app, functionCommandId(fn.id), t(`Maj`), Platform.isMacOS);
         const hotkey = row.createSpan({ cls: `sketchnote-buttons-hotkey`, text });
         hotkey.setAttribute(`aria-label`, text === `` ? t(`Aucun raccourci : à choisir dans les réglages d'Obsidian, Raccourcis clavier`) : t(`Raccourci choisi dans les réglages d'Obsidian`));
       }

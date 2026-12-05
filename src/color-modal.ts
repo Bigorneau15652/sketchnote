@@ -271,12 +271,12 @@ export class ColorModal extends Modal {
       const range = this.sliders[key];
       const number = this.numbers[key];
       if (range) range.value = String(values[key]);
-      if (number && document.activeElement !== number) number.value = String(values[key]);
+      if (number && activeDocument.activeElement !== number) number.value = String(values[key]);
     }
     // The bars of the hue and of the saturation are always in full colour too, so that a black or a white colour is never a dead end.
-    if (this.sliders.hue) this.sliders.hue.style.background = `linear-gradient(to right, hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%), hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%))`;
-    if (this.sliders.sat) this.sliders.sat.style.background = `linear-gradient(to right, hsl(${h},0%,50%), hsl(${h},100%,50%))`;
-    if (this.sliders.lum) this.sliders.lum.style.background = `linear-gradient(to right, #000000, hsl(${h},${s}%,50%), #ffffff)`;
+    if (this.sliders.hue) this.sliders.hue.setCssProps({ background: `linear-gradient(to right, hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%), hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%))` });
+    if (this.sliders.sat) this.sliders.sat.setCssProps({ background: `linear-gradient(to right, hsl(${h},0%,50%), hsl(${h},100%,50%))` });
+    if (this.sliders.lum) this.sliders.lum.setCssProps({ background: `linear-gradient(to right, #000000, hsl(${h},${s}%,50%), #ffffff)` });
     if (this.hex && updateHex) {
       this.hex.value = hex;
       this.hex.removeClass(`mod-error`);

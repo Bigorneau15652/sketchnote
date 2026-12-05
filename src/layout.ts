@@ -4,7 +4,8 @@
 // Pure module: no dependency on Obsidian, tested without the application.
 import type { PageSettings } from "./file-format";
 import { seedFrom } from "./elements";
-import type { Point, SketchElement } from "./elements";
+import type { ArrowElement, Point, SketchElement } from "./elements";
+import { drawnPoints } from "./linear";
 import { cleanZones, FreeZone, isZoneShape, sameZones, zonesToSlots, ZoneShape } from "./free-zones";
 import { DEFAULT_PATH_DIRECTION, DEFAULT_PATH_SHAPE, isPathDirection, isPathShape, PathDirection, PathShape, planRoute } from "./path-route";
 
@@ -185,8 +186,8 @@ export function buildStructure(settings: LayoutSettings, page: PageSettings): St
   if (layout.type === `free`) return { elements: [], slots: zonesToSlots(layout.zones ?? [], page) };
 
   // Adds a line or an arrow of the structure.
-  const link = (type: `line` | `arrow`, points: Point[]): void => {
-    elements.push({ id: `s${elements.length + 1}`, group: `structure`, type, points: points.map((p): Point => [r1(p[0]), r1(p[1])]), stroke, strokeWidth, roughness: 1, seed: seedFrom(elements.length) });
+  const link = (type: `line` | `arrow`, points: Point[], extra: { rounded?: boolean; dots?: number[]; dotRadius?: number } = {}): void => {
+    elements.push({ id: `s${elements.length + 1}`, group: `structure`, type, points: points.map((p): Point => [r1(p[0]), r1(p[1])]), stroke, strokeWidth, roughness: 1, seed: seedFrom(elements.length), ...(extra.rounded ? { rounded: true } : {}), ...(extra.dots && extra.dots.length > 0 ? { dots: extra.dots, dotRadius: extra.dotRadius } : {}) } as SketchElement);
   };
   // Adds a slot.
   const slot = (x: number, y: number, w: number, h: number, shape: `rect` | `ellipse`): void => {
@@ -240,8 +241,9 @@ export function buildStructure(settings: LayoutSettings, page: PageSettings): St
     // zone of the step, on alternate sides. The arrow is the evolution: the steps are on it, in order.
     titleSlot();
     const route = planRoute(layout.shape ?? DEFAULT_PATH_SHAPE, layout.direction ?? DEFAULT_PATH_DIRECTION, n, { x: x0, y: y0, w: width, h: height });
-    link(`arrow`, route.line);
-    const dotR = Math.max(strokeWidth * 2.2, Math.min(W, H) * 0.012);
+    const dotR = r1(Math.max(strokeWidth * 2.2, Math.min(W, H) * 0.012));
+    // The dots of the steps belong to the arrow (they are on its points and follow them when a point is moved).
+    link(`arrow`, route.line, { rounded: route.rounded, dots: route.dots, dotRadius: dotR });
     // A zone is as large as its place allows: neighbours on the same side are two steps apart, so it may be nearly twice the advance of the route along an axis, and in a
     // staircase it is not longer than the run that it is beside.
     const size = (limit: number, advance: number, cap: number | null): number => Math.min(cap ?? limit, advance > limit * 0.08 ? Math.min(limit, Math.max(limit * 0.4, advance * 1.25)) : limit);
@@ -260,10 +262,12 @@ export function buildStructure(settings: LayoutSettings, page: PageSettings): St
     type Box4 = { x: number; y: number; w: number; h: number };
     const meets = (a: Box4, b: Box4): boolean => a.x + 1 < b.x + b.w && b.x + 1 < a.x + a.w && a.y + 1 < b.y + b.h && b.y + 1 < a.y + a.h;
     // Tells whether the arrow goes through the part of a zone that is surely inside its ellipse.
+    // (the points that are drawn: a smooth curve goes a little beyond the points that it goes through)
+    const drawn = drawnPoints({ type: `arrow`, points: route.line, rounded: route.rounded } as ArrowElement);
     const cuts = (z: Box4): boolean => {
       const inner: Box4 = { x: z.x + z.w * 0.15, y: z.y + z.h * 0.15, w: z.w * 0.7, h: z.h * 0.7 };
-      for (let i = 0; i + 1 < route.line.length; i++) {
-        const [p, q] = [route.line[i], route.line[i + 1]];
+      for (let i = 0; i + 1 < drawn.length; i++) {
+        const [p, q] = [drawn[i], drawn[i + 1]];
         const parts = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6));
         for (let k = 0; k <= parts; k++) {
           const x = p[0] + ((q[0] - p[0]) * k) / parts;
@@ -274,7 +278,6 @@ export function buildStructure(settings: LayoutSettings, page: PageSettings): St
       return false;
     };
     for (const st of route.steps) {
-      elements.push({ id: `s${elements.length + 1}`, group: `structure`, type: `ellipse`, cx: r1(st.point[0]), cy: r1(st.point[1]), rx: r1(dotR), ry: r1(dotR), stroke, strokeWidth, roughness: 1, seed: seedFrom(elements.length), fill: stroke, fillStyle: `solid` });
       // The zone is beside the point, on its side of the arrow. It is made smaller (down to half) until it is inside the page, does not cover another zone and does not cross the arrow;
       // when that is not possible on its side it goes to the other side; at the very edge it is kept inside the page.
       let chosen: Box4 = place(st, st.side, 0.3);

@@ -1,6 +1,6 @@
 // The editor of drawings, shared by the view of a drawing note and by the view of a page: a column of buttons on the right, the menu of the active button (tools and properties of the
 // lines and fills), text, pictures and icons. The engine (zoom, selection, undo...) is in CanvasView; what depends on the document is given by the view that extends this class.
-import { Menu, Notice, setIcon, WorkspaceLeaf } from "obsidian";
+import { Menu, Notice, Platform, setIcon, WorkspaceLeaf } from "obsidian";
 import { CanvasView, Tool } from "./canvas-view";
 import { ColorChoice, ColorModal } from "./color-modal";
 import { ConfirmModal } from "./confirm-modal";
@@ -1027,7 +1027,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
       setIcon(button, icon);
       // The name and the shortcut: the key of a tool, or the hotkey that was given to the function in the settings of Obsidian. It is read again when the pointer comes over the button.
       const label = (): string => {
-        const keyText = isKeyTool(fn.tools[0]) ? this.toolKeyList()[fn.tools[0]].toUpperCase() : isFunctionKeyId(fn.id) ? commandHotkeyText(this.app, functionCommandId(fn.id), t(`Maj`)) : ``;
+        const keyText = isKeyTool(fn.tools[0]) ? this.toolKeyList()[fn.tools[0]].toUpperCase() : isFunctionKeyId(fn.id) ? commandHotkeyText(this.app, functionCommandId(fn.id), t(`Maj`), Platform.isMacOS) : ``;
         return keyText === `` ? fn.name() : `${fn.name()} (${keyText})`;
       };
       button.setAttribute(`aria-label`, label());
@@ -1410,6 +1410,10 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     const headRow = headSec.createDiv({ cls: `sketchdraw-row` });
     this.dropdown(headRow, t(`Pointe au début`), HEADS, (v) => headIcon(`start`, v), headName, (s) => s.startHead, (v) => ({ startHead: v }));
     this.dropdown(headRow, t(`Pointe à la fin`), HEADS, (v) => headIcon(`end`, v), headName, (s) => s.endHead, (v) => ({ endHead: v }));
+    // How the heads that have an inside are drawn: outline only, filled with no border, or filled with a border (the fill is the colour of the fill of the arrow).
+    this.panelButton(headRow, `sketchnote-head-look-outline`, t(`Pointe en contour seul`), (s) => s.headLook === `outline`, () => this.change({ headLook: `outline` }));
+    this.panelButton(headRow, `sketchnote-head-look-solid`, t(`Pointe pleine, sans bordure`), (s) => s.headLook === `solid`, () => this.change({ headLook: `solid` }));
+    this.panelButton(headRow, `sketchnote-head-look-bordered`, t(`Pointe pleine avec bordure`), (s) => s.headLook === `bordered`, () => this.change({ headLook: `bordered` }));
 
     // The section of the texts: the font (a list, each name written in its own font), the size and the alignment.
     const textSec = this.section(props, `text`);
@@ -1972,6 +1976,7 @@ function headName(kind: Head): string {
     dot: t(`Point`),
     bar: t(`Barre`),
     diamond: t(`Losange`),
+    feather: t(`Empennage`),
   };
   return names[kind];
 }

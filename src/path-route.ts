@@ -38,8 +38,12 @@ export interface RouteStep {
 }
 
 export interface Route {
-  // The points of the arrow, from its start to its head.
+  // The points of the arrow, from its start to its head: few, so that its shape is easy to change by hand (one for each step, and the two ends).
   line: Point[];
+  // The numbers of the points of the line that are the steps, in the order of the steps (the dots of the steps are on them).
+  dots: number[];
+  // Whether a smooth curve goes through the points (the snake) or straight pieces join them.
+  rounded: boolean;
   steps: RouteStep[];
   // How far the route advances for one step along each axis of the page, to size the zones.
   advance: Point;
@@ -101,24 +105,37 @@ export function planRoute(shape: PathShape, direction: PathDirection, count: num
   const cross = axis ? (vertical ? a.w : a.h) : Math.min(a.w, a.h) * 0.8;
   const advance: Point = [Math.abs(e[0] - s[0]) / n, Math.abs(e[1] - s[1]) / n];
   const line: Point[] = [];
+  const dots: number[] = [];
+  let rounded = false;
   const steps: RouteStep[] = [];
   let cap: [number | null, number | null] = [null, null];
   // Alternates the side of the zones, starting on the side that has the most room.
   const alternate = (i: number): Point => (i % 2 === 0 ? side : [-side[0], -side[1]]);
 
   if (shape === `diagonal`) {
-    line.push(s, e);
+    line.push(s);
     for (let i = 0; i < n; i++) {
       const p = at(((i + 0.5) / n) * length, 0);
+      dots.push(line.length);
+      line.push(p);
       steps.push({ point: p, side: alternate(i), base: p, clear: 0 });
     }
+    line.push(e);
   } else if (shape === `snake`) {
-    const amp = cross * 0.09;
-    for (let i = 0; i <= 80; i++) line.push(at((i / 80) * length, amp * Math.sin((i / 80) * Math.PI * 3)));
+    // A smooth curve through the steps, which are on each side of the middle line in turn: one point for each step, so that the curve is easy to bend by hand. It goes a little farther
+    // than the points between two of them, so the zones keep a margin of a quarter more.
+    const amp = cross * 0.1;
+    rounded = true;
+    // The two ends are on the other side of the first and of the last step, so that the curve enters and leaves them in a smooth way.
+    line.push(at(0, -amp * 0.6));
     for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      steps.push({ point: at(t * length, amp * Math.sin(t * Math.PI * 3)), side: alternate(i), base: at(t * length, 0), clear: amp });
+      const across = (i % 2 === 0 ? 1 : -1) * amp;
+      const along = ((i + 0.5) / n) * length;
+      dots.push(line.length);
+      line.push(at(along, across));
+      steps.push({ point: at(along, across), side: across > 0 ? side : [-side[0], -side[1]], base: at(along, 0), clear: amp * 1.25 });
     }
+    line.push(at(length, ((n - 1) % 2 === 0 ? 1 : -1) * -amp * 0.6));
   } else if (shape === `zigzag`) {
     // The steps are the corners: the arrow goes from side to side, a corner at each step.
     const amp = cross * 0.17;
@@ -126,6 +143,7 @@ export function planRoute(shape: PathShape, direction: PathDirection, count: num
     for (let i = 0; i < n; i++) {
       const across = (i % 2 === 0 ? 1 : -1) * amp;
       const corner = at(((i + 0.5) / n) * length, across);
+      dots.push(line.length);
       line.push(corner);
       // The zone is outside of the corner, on the side where the arrow turns back.
       steps.push({ point: corner, side: across > 0 ? side : [-side[0], -side[1]], base: at(((i + 0.5) / n) * length, 0), clear: amp });
@@ -143,6 +161,9 @@ export function planRoute(shape: PathShape, direction: PathDirection, count: num
       const run: Point = runFirstVertical ? [p[0], p[1] + dy] : [p[0] + dx, p[1]];
       const mid: Point = [(p[0] + run[0]) / 2, (p[1] + run[1]) / 2];
       steps.push({ point: mid, side: runFirstVertical ? (i % 2 === 0 ? [1, 0] : [-1, 0]) : i % 2 === 0 ? [0, 1] : [0, -1], base: mid, clear: 0 });
+      // The middle of the run is a point of the line too (on the run), so that the step has its dot there.
+      dots.push(line.length);
+      line.push(mid);
       line.push(run);
       p = runFirstVertical ? [run[0] + dx, run[1]] : [run[0], run[1] + dy];
       // The last jog is not drawn: the arrow ends on its last run.
@@ -151,5 +172,5 @@ export function planRoute(shape: PathShape, direction: PathDirection, count: num
   }
   // Nothing of the route leaves the area (a corner of a zigzag on a diagonal can swing a little beyond it).
   const keep = (p: Point): Point => [r1(Math.min(a.x + a.w, Math.max(a.x, p[0]))), r1(Math.min(a.y + a.h, Math.max(a.y, p[1])))];
-  return { line: line.map(keep), steps: steps.map((st) => ({ point: keep(st.point), side: st.side, base: [r1(st.base[0]), r1(st.base[1])], clear: r1(st.clear) })), advance, cap };
+  return { line: line.map(keep), dots, rounded, steps: steps.map((st) => ({ point: keep(st.point), side: st.side, base: [r1(st.base[0]), r1(st.base[1])], clear: r1(st.clear) })), advance, cap };
 }

@@ -31,13 +31,12 @@ interface HotkeyManagerLike {
 
 // Returns the hotkeys of a command as they are set in Obsidian: the ones the user chose, else the ones the command comes with. Nothing is written when the application does not give
 // them (the text is then empty).
-export function commandHotkeyText(app: App, commandId: string, shiftLabel = `Shift`): string {
+export function commandHotkeyText(app: App, commandId: string, shiftLabel = `Shift`, mac = false): string {
   try {
     const manager = (app as unknown as { hotkeyManager?: HotkeyManagerLike }).hotkeyManager;
     if (!manager) return ``;
     const chosen = manager.getHotkeys?.(commandId);
     const list = chosen !== undefined ? chosen : manager.getDefaultHotkeys?.(commandId) ?? [];
-    const mac = typeof navigator !== `undefined` && /mac/i.test(navigator.platform);
     return formatHotkeys(list, mac, shiftLabel);
   } catch {
     return ``;

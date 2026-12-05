@@ -39,7 +39,7 @@ export function openTextEditor(doc: Document, o: TextEditorOptions): () => void 
   area.style.top = `${o.top}px`;
   if (o.around) {
     area.classList.add(`is-around`);
-    area.style.transform = `translate(-50%, -50%)`;
+    area.setCssProps({ transform: `translate(-50%, -50%)` });
     area.style.setProperty(`background`, o.around.background, `important`);
     area.style.setProperty(`padding`, `${6 * o.zoom}px`, `important`);
   }

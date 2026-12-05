@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.190.0
+
+English
+
+Arrows of the structures. The arrow of the path structure now has only a few points, one for each step plus the two ends, so that its shape is easy to change by hand; the snake form is a smooth curve through these points. The dots of the steps are no longer loose discs laid on the arrow: they belong to the arrow, on its points, and follow them when a point is moved (they are also kept in step when a point is added or removed). The zones stay where they are. In the structure mode, when only lines or arrows of the structure are selected, the menu at the bottom shows the settings of a line: colour, fill (the colour of the heads), thickness, regularity and style, edges, taper, heads and effects. There is a new head, the fletching (the tail feathers of an arrow), at the start or at the end, and the heads that have an inside can be drawn with an outline only, filled with no border, or filled with a border. The pages saved before keep their old arrow until the structure is applied again in the page settings. This version also holds the preparation of the community plugins directory (version 0.180.0, see below).
+
+Français
+
+Flèches des structures. La flèche de la structure Chemin n'a plus que quelques points, un par étape plus les deux extrémités, pour que sa forme soit facile à modifier à la main ; la forme en serpent est une courbe lisse qui passe par ces points. Les disques des étapes ne sont plus posés sur la flèche : ils lui appartiennent, sur ses points, et les suivent quand un point est déplacé (ils restent aussi en place quand un point est ajouté ou retiré). Les zones ne bougent pas. En mode structure, quand seules des lignes ou des flèches de la structure sont sélectionnées, le menu du bas montre les réglages d'une ligne : couleur, remplissage (la couleur des pointes), épaisseur, régularité et style, bords, fuselage, pointes et effets. Une nouvelle pointe, l'empennage (les plumes de la queue d'une flèche), existe au début ou à la fin, et les pointes qui ont un intérieur peuvent être dessinées en contour seul, pleines sans bordure ou pleines avec bordure. Les pages enregistrées avant gardent leur ancienne flèche tant que la structure n'est pas appliquée de nouveau dans les réglages de la page. Cette version contient aussi la préparation de l'annuaire des plugins de la communauté (version 0.180.0, voir plus bas).
+
+## 0.180.0
+
+English
+
+Preparation for the community plugins directory. The code was checked with the rules that the review of Obsidian applies, and corrected: the plugin now uses the active window of Obsidian (so that it works in a pop-out window), the platform detection of Obsidian for the hotkeys, the safe type check of Obsidian for the keyboard shortcuts, and a small shared check for control characters instead of patterns that the review rejects. The minimum version of Obsidian is now 1.5.1 (the plugin already used a window title that exists from this version), and the manifest gives the address of the author. Nothing changes in how the plugin works.
+
+Français
+
+Préparation de l'annuaire des plugins de la communauté. Le code a été vérifié avec les règles qu'applique la relecture d'Obsidian, puis corrigé : le plugin utilise maintenant la fenêtre active d'Obsidian (il marche donc dans une fenêtre détachée), la détection de plateforme d'Obsidian pour les raccourcis, la vérification de type sûre d'Obsidian pour les raccourcis clavier, et un petit contrôle commun des caractères de commande à la place de motifs que la relecture refuse. La version minimale d'Obsidian est maintenant la 1.5.1 (le plugin utilisait déjà un titre de fenêtre qui existe à partir de cette version), et le manifeste donne l'adresse de l'auteur. Rien ne change dans le fonctionnement du plugin.
+
 ## 0.170.0
 
 English

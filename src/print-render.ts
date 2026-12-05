@@ -8,14 +8,14 @@ const KEEP_MS = 90_000;
 
 // Prints the picture of an SVG on the sheets of a plan. Throws when the frame or the print is not available.
 export async function printSvg(svgText: string, plan: PrintPlan, paper: Paper): Promise<void> {
-  for (const old of Array.from(document.querySelectorAll(`iframe.sketchnote-print-frame`))) old.remove();
-  const frame = document.createElement(`iframe`);
+  for (const old of Array.from(activeDocument.querySelectorAll(`iframe.sketchnote-print-frame`))) old.remove();
+  const frame = createEl(`iframe`);
   frame.className = `sketchnote-print-frame`;
   frame.setAttribute(`aria-hidden`, `true`);
   frame.setAttribute(`tabindex`, `-1`);
   // The frame is outside of the screen but has the size of the paper (a hidden frame would be printed blank).
   frame.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${plan.paperMm[0]}mm;height:${plan.paperMm[1]}mm;`;
-  document.body.appendChild(frame);
+  activeDocument.body.appendChild(frame);
   const win = frame.contentWindow;
   const doc = frame.contentDocument;
   if (!win || !doc) {

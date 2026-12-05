@@ -2,6 +2,7 @@
 import { DEFAULT_ORDER, drawFunctions, readHidden, readOrder } from "./draw-functions";
 import { DEFAULT_TOOL_KEYS, readToolKeys, ToolKeys } from "./tool-keys";
 import { PaletteStore, readPaletteStore } from "./palettes";
+import { hasControlChar, stripControlChars } from "./text-safety";
 
 export interface SketchnoteSettings {
   // Folder of the vault where the fonts imported by the user are kept (.ttf and .otf files).
@@ -37,7 +38,7 @@ export function normalizeFolder(value: unknown): string | null {
   const parts = value.trim().replace(/\\/g, `/`).split(`/`).map((p) => p.trim()).filter((p) => p !== ``);
   if (parts.length === 0 || value.length > 200 || /^[A-Za-z]:/.test(parts[0])) return null;
   for (const part of parts) {
-    if (part === `.` || part === `..` || /[<>:"|?*\u0000-\u001f]/.test(part)) return null;
+    if (part === `.` || part === `..` || /[<>:"|?*]/.test(part) || hasControlChar(part)) return null;
   }
   return parts.join(`/`);
 }
@@ -60,6 +61,6 @@ export function readSettings(raw: unknown): SketchnoteSettings {
 
 // Removes from a name the characters that a file name cannot hold, and shortens it.
 export function cleanName(name: string): string {
-  const clean = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ``).replace(/\s+/g, ` `).trim();
+  const clean = stripControlChars(name).replace(/[\\/:*?"<>|]/g, ``).replace(/\s+/g, ` `).trim();
   return (clean === `` ? `Sketchnote` : clean).slice(0, 60).trim();
 }

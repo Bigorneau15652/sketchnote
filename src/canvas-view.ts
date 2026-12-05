@@ -843,7 +843,7 @@ export abstract class CanvasView<D> extends TextFileView {
   // Handles one key press. Returns without doing anything when the key is typed in a field or is not a shortcut of the view.
   private onKeyDown(e: KeyboardEvent): void {
     const target = e.target as HTMLElement;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+    if (target.instanceOf(HTMLInputElement) || target.instanceOf(HTMLTextAreaElement) || target.instanceOf(HTMLSelectElement)) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const step = e.shiftKey ? 10 : 1;
@@ -1005,7 +1005,7 @@ export abstract class CanvasView<D> extends TextFileView {
       return;
     }
     this.startSelection(e, p);
-    if (this.scroller && this.gesture?.kind === `move`) this.scroller.style.cursor = `grabbing`;
+    if (this.scroller && this.gesture?.kind === `move`) this.scroller.setCssProps({ cursor: `grabbing` });
   }
 
   // Starts the creation of an element with a tool. The Point tool creates its element at once.
