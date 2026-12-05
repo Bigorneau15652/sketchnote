@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.140.3
+
+English
+
+Fill of the 3D shapes. The faces of a solid now have a wider edge of their own colour, so that the white streaks between the faces almost disappear at an imperfection of 1 and stay thin at 2; at 0 the faces are perfectly joined.
+
+Français
+
+Remplissage des formes 3D. Les faces d'un solide ont maintenant un bord plus large de leur propre couleur : les traînées blanches entre les faces disparaissent presque à une imperfection de 1 et restent fines à 2 ; à 0 les faces sont parfaitement jointes.
+
 ## 0.140.2
 
 English
