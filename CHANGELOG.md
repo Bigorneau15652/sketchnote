@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.120.0
+
+English
+
+Escape and the last tool. Escape now always goes back to the tool that selects, whatever tool was in use, and when it leaves a tool the selection stays: after drawing a circle, Escape lets you take a corner of it with Ctrl at once. With the selecting tool already there, Escape lets go of the selection, and once more it leaves the zone, as before. A new command of the palette, Drawing: Take the last tool again, brings back the last tool that made something (the circle tool in the example) as a click on its button does; give it a hotkey in the settings of Obsidian. It works in the drawing mode only.
+
+Français
+
+Échap et le dernier outil. Échap ramène maintenant toujours à l'outil qui sélectionne, quel que soit l'outil utilisé, et quand il quitte un outil la sélection reste : après avoir tracé un rond, Échap permet de prendre un de ses coins avec Ctrl aussitôt. Avec l'outil de sélection déjà en place, Échap lâche la sélection, et une fois de plus il quitte la zone, comme avant. Une nouvelle commande de la palette, Dessinateur : Reprendre le dernier outil, ramène le dernier outil qui faisait quelque chose (l'outil rond dans l'exemple) comme un clic sur son bouton ; donnez-lui un raccourci dans les réglages d'Obsidian. Elle ne marche qu'en mode dessin.
+
 ## 0.110.1
 
 English

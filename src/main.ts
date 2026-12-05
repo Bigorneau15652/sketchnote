@@ -98,6 +98,17 @@ export default class SketchnotePlugin extends Plugin {
         },
       });
     }
+    // The tool that Escape left comes back with a command of the palette (give it a hotkey in the settings of Obsidian).
+    this.addCommand({
+      id: `draw-last-tool`,
+      name: `${t(`Dessinateur`)} : ${t(`Reprendre le dernier outil`)}`,
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(SketchnoteView);
+        if (!(view instanceof CanvasView)) return false;
+        if (checking) return view.canRunLastTool();
+        return view.runLastTool();
+      },
+    });
     this.addGroupCommand(`group-selection`, t(`Grouper la sélection`), (view) => view.groupSelection());
     this.addGroupCommand(`lock-selection`, t(`Verrouiller ou déverrouiller la sélection`), (view) => view.toggleLock());
     this.addGroupCommand(`ungroup-selection`, t(`Dégrouper la sélection`), (view) => view.ungroupSelection());

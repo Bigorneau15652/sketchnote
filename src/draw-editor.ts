@@ -234,6 +234,18 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     return this.functionsAvailable();
   }
 
+  // Tells whether there is a last tool to bring back (a tool that makes something was used, and the tools are available).
+  canRunLastTool(): boolean {
+    return this.functionsAvailable() && this.lastDrawTool !== null;
+  }
+
+  // Brings back the last tool that made something (the one that Escape left): the same as a click on its button.
+  runLastTool(): boolean {
+    if (!this.canRunLastTool() || this.lastDrawTool === null) return false;
+    const id = functionOfTool(this.lastDrawTool);
+    return id === null ? false : this.runFunction(id);
+  }
+
   // Tells whether the functions of the drawer can be run now (a view that has a mode without them overrides it).
   protected functionsAvailable(): boolean {
     return true;
