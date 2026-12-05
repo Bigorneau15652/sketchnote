@@ -8,8 +8,9 @@ const make = (type: string): SketchElement => ({ id: type, type, stroke: `#00000
 const ALL: PanelSection[] = [`colour`, `fill`, `brush`, `width`, `dash`, `look`, `regularity`, `border`, `corners`, `edges`, `heads`, `text`, `warp`, `icon`, `image`, `effects`];
 const shown = (tool: string, types: string[]): PanelSection[] => ALL.filter((s) => sectionShown(s, panelKinds(tool, types.map(make))));
 
-test(`un trait ou une fleche n'ont pas de remplissage ni de bordure`, () => {
-  for (const type of [`line`, `arrow`]) assert.deepEqual(shown(`select`, [type]), [`colour`, `width`, `dash`, `look`, `edges`, `heads`, `effects`], type);
+test(`un trait n'a pas de remplissage ni de bordure, une fleche choisie a la couleur de ses pointes`, () => {
+  assert.deepEqual(shown(`select`, [`line`]), [`colour`, `width`, `dash`, `look`, `edges`, `heads`, `effects`]);
+  assert.deepEqual(shown(`select`, [`arrow`]), [`colour`, `fill`, `width`, `dash`, `look`, `edges`, `heads`, `effects`]);
 });
 
 test(`une forme a un remplissage et une bordure mais ni bords ni pointes, et seul le rectangle a des coins`, () => {

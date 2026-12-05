@@ -261,9 +261,12 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
     return this.drawZone !== null;
   }
 
-  // In the structure mode the menu holds the actions on the selection only (group, lock, duplicate, mirror, levels, delete).
+  // In the structure mode the menu holds the actions on the selection only (group, lock, duplicate, mirror, levels, delete), and, when only lines or arrows of the structure are
+  // selected, the settings of a line (heads, thickness, colour, regularity...).
   protected sectionAllowed(name: PanelSection): boolean {
-    return this.drawZone !== null || name === `organise`;
+    if (this.drawZone !== null || name === `organise`) return true;
+    const picked = this.selectedElements();
+    return picked.length > 0 && picked.every((e) => e.group === `structure` && (e.type === `line` || e.type === `arrow`));
   }
 
   // While a zone is drawn only what belongs to it can be touched: the rest of the page is out of reach.

@@ -38,7 +38,9 @@ function kindsOf(elements: SketchElement[]): Set<string> {
       const closed = e.type === `line` && isClosedLine(e.points) ? [`line-closed`] : [];
       // A shape that was deformed with Ctrl can be put back as it was.
       const deformed = (e.type === `rect` || e.type === `ellipse` || e.type === `diamond` || e.type === `triangle`) && e.poly !== undefined ? [`deformed`] : [];
-      return labelled ? [e.type, `text`, ...closed, ...deformed] : [e.type, ...closed, ...deformed];
+      // A selected arrow has a fill: the colour of its heads that have an inside (the arrow about to be drawn has none).
+      const arrowFill = e.type === `arrow` ? [`arrow-fill`] : [];
+      return labelled ? [e.type, `text`, ...closed, ...arrowFill, ...deformed] : [e.type, ...closed, ...arrowFill, ...deformed];
     }),
   );
 }
@@ -55,7 +57,7 @@ export function sectionShown(section: PanelSection, kinds: Set<string>): boolean
     case `colour`:
       return kinds.size === 0 || [...kinds].some((k) => k !== `drawing` && k !== `portrait`);
     case `fill`:
-      return some([...SHAPES, `freedraw-closed`, `line-closed`, `icon`, `new-figure`, `new-solid`]);
+      return some([...SHAPES, `freedraw-closed`, `line-closed`, `arrow-fill`, `icon`, `new-figure`, `new-solid`]);
     case `width`:
       return kinds.size === 0 || some(STROKED);
     case `look`:

@@ -1410,6 +1410,10 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     const headRow = headSec.createDiv({ cls: `sketchdraw-row` });
     this.dropdown(headRow, t(`Pointe au début`), HEADS, (v) => headIcon(`start`, v), headName, (s) => s.startHead, (v) => ({ startHead: v }));
     this.dropdown(headRow, t(`Pointe à la fin`), HEADS, (v) => headIcon(`end`, v), headName, (s) => s.endHead, (v) => ({ endHead: v }));
+    // How the heads that have an inside are drawn: outline only, filled with no border, or filled with a border (the fill is the colour of the fill of the arrow).
+    this.panelButton(headRow, `sketchnote-head-look-outline`, t(`Pointe en contour seul`), (s) => s.headLook === `outline`, () => this.change({ headLook: `outline` }));
+    this.panelButton(headRow, `sketchnote-head-look-solid`, t(`Pointe pleine, sans bordure`), (s) => s.headLook === `solid`, () => this.change({ headLook: `solid` }));
+    this.panelButton(headRow, `sketchnote-head-look-bordered`, t(`Pointe pleine avec bordure`), (s) => s.headLook === `bordered`, () => this.change({ headLook: `bordered` }));
 
     // The section of the texts: the font (a list, each name written in its own font), the size and the alignment.
     const textSec = this.section(props, `text`);
@@ -1972,6 +1976,7 @@ function headName(kind: Head): string {
     dot: t(`Point`),
     bar: t(`Barre`),
     diamond: t(`Losange`),
+    feather: t(`Empennage`),
   };
   return names[kind];
 }

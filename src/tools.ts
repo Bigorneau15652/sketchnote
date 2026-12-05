@@ -126,6 +126,7 @@ export function linearElement(tool: `line` | `arrow`, points: Point[], style: To
     ...taper,
     ...(style.startHead !== `none` ? { startHead: style.startHead } : {}),
     ...(style.endHead !== `arrow` ? { endHead: style.endHead } : {}),
+    ...(style.headLook !== `bordered` ? { headLook: style.headLook } : {}),
   };
 }
 

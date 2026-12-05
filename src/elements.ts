@@ -18,9 +18,13 @@ export type Point = [number, number];
 // How a fill is drawn: solid, with hatching lines, with dots or with a grid (crossed hatching).
 export type FillStyle = `solid` | `hachure` | `dots` | `grid`;
 export const FILL_STYLES: FillStyle[] = [`solid`, `hachure`, `dots`, `grid`];
-// The shape at an end of an arrow: nothing, an open arrow head, a filled triangle, a dot, a bar or a diamond.
-export type Head = `none` | `arrow` | `triangle` | `dot` | `bar` | `diamond`;
-export const HEADS: Head[] = [`none`, `arrow`, `triangle`, `dot`, `bar`, `diamond`];
+// The shape at an end of an arrow: nothing, an open arrow head, a filled triangle, a dot, a bar, a diamond or the feathers of the tail of an arrow.
+export type Head = `none` | `arrow` | `triangle` | `dot` | `bar` | `diamond` | `feather`;
+export const HEADS: Head[] = [`none`, `arrow`, `triangle`, `dot`, `bar`, `diamond`, `feather`];
+// How the heads that have an inside (the triangle, the dot and the diamond) are drawn: only their outline, filled without a border, or filled with a border (the usual look).
+export type HeadLook = `outline` | `solid` | `bordered`;
+export const HEAD_LOOKS: HeadLook[] = [`outline`, `solid`, `bordered`];
+export const MAX_DOTS = 60;
 
 export const MAX_ELEMENTS = 20000;
 export const MAX_POINTS = 500;
@@ -113,8 +117,9 @@ export interface LineElement extends BaseElement, Strokes, Fills {
   taper?: number;
 }
 
-// An arrow has the heads of its two ends. When they are absent the start has none and the end has an open arrow head.
-export interface ArrowElement extends BaseElement, Strokes {
+// An arrow has the heads of its two ends. When they are absent the start has none and the end has an open arrow head. Its fill (when it has one) is the colour of the heads that have an
+// inside. It can carry dots on some of its points (the steps of the path structure): they belong to the arrow, so that they follow its points.
+export interface ArrowElement extends BaseElement, Strokes, Fills {
   type: `arrow`;
   points: Point[];
   rounded?: boolean;
@@ -122,6 +127,11 @@ export interface ArrowElement extends BaseElement, Strokes {
   taper?: number;
   startHead?: Head;
   endHead?: Head;
+  // How the heads that have an inside are drawn (the usual look, filled with a border, is not stored).
+  headLook?: HeadLook;
+  // The numbers of the points that carry a dot, in the order of the points, and the radius of the dots.
+  dots?: number[];
+  dotRadius?: number;
 }
 
 // A line drawn freehand with the pen.
@@ -369,8 +379,8 @@ export function isClosedLine(points: Point[]): boolean {
 }
 
 // Tells whether an element can have a fill: a shape, a closed line, or a pen stroke that comes back to its start.
-export function canFill(el: SketchElement): el is ShapeElement | FreedrawElement | IconElement | LineElement {
-  return isShape(el) || el.type === `icon` || (el.type === `freedraw` && isClosedStroke(el.points, el.strokeWidth)) || (el.type === `line` && isClosedLine(el.points));
+export function canFill(el: SketchElement): el is ShapeElement | FreedrawElement | IconElement | LineElement | ArrowElement {
+  return isShape(el) || el.type === `arrow` || el.type === `icon` || (el.type === `freedraw` && isClosedStroke(el.points, el.strokeWidth)) || (el.type === `line` && isClosedLine(el.points));
 }
 
 // Tells whether a value is a plain object (not null, not an array).
@@ -620,11 +630,19 @@ function readElement(value: unknown): SketchElement | null {
       return { ...base, ...lineFill, type, points, ...rounded, ...labelField, ...taperField };
     }
     for (const h of [value.startHead, value.endHead]) if (h !== undefined && !HEADS.includes(h as Head)) return null;
+    if (value.headLook !== undefined && !HEAD_LOOKS.includes(value.headLook as HeadLook)) return null;
+    const arrowFill = readFill(value);
+    if (arrowFill === null) return null;
+    const dots = readDots(value, points.length);
+    if (dots === null) return null;
     return {
       ...base,
+      ...arrowFill,
       type,
       points,
       ...rounded,
+      ...dots,
+      ...(value.headLook !== undefined && value.headLook !== `bordered` ? { headLook: value.headLook as HeadLook } : {}),
       ...labelField,
       ...taperField,
       ...(value.startHead !== undefined ? { startHead: value.startHead as Head } : {}),
@@ -730,6 +748,21 @@ export function readElements(value: unknown): ElementsResult {
     elements.push(el);
   }
   return { ok: true, elements };
+}
+
+// Reads the dots of an arrow (the numbers of the points that carry one, and their radius). Returns null when they are not valid.
+function readDots(value: Record<string, unknown>, count: number): { dots?: number[]; dotRadius?: number } | null {
+  if (value.dots === undefined && value.dotRadius === undefined) return {};
+  const list = value.dots;
+  if (!Array.isArray(list) || list.length === 0 || list.length > MAX_DOTS) return null;
+  let last = -1;
+  for (const n of list) {
+    if (typeof n !== `number` || !Number.isInteger(n) || n < 0 || n >= count || n <= last) return null;
+    last = n;
+  }
+  const r = value.dotRadius;
+  if (typeof r !== `number` || !Number.isFinite(r) || r < 0.5 || r > 100) return null;
+  return { dots: list as number[], dotRadius: r };
 }
 
 // Returns the head at one end of an arrow, with the defaults: nothing at the start and an open arrow head at the end.
