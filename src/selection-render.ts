@@ -6,6 +6,7 @@ import { isBubbleForm } from "./shape-forms";
 import { svgEl } from "./svg";
 import { visibleMidpoints } from "./linear";
 import { jointPositions } from "./figure-edit";
+import { isSolid, solidHandles } from "./solid-edit";
 import type { FigureData } from "./figure";
 import type { IconElement } from "./elements";
 
@@ -98,6 +99,12 @@ export function drawUi(ui: Element, st: UiState): void {
     // The joints of an articulated figure: round handles that bend its limbs.
     if (el.type === `icon` && el.figure) {
       for (const j of jointPositions(el as IconElement & { figure: FigureData })) svgEl(`circle`, { class: `sketchnote-handle sketchnote-joint-handle`, cx: j.at[0], cy: j.at[1], r: 5 / z, "data-joint": j.id }, ui);
+    }
+    // The two coloured handles of a solid: green turns it, orange sets its depth.
+    if (isSolid(el)) {
+      const h = solidHandles(el);
+      if (h.depth) svgEl(`circle`, { class: `sketchnote-handle sketchnote-solid-depth-handle`, cx: h.depth[0], cy: h.depth[1], r: 6 / z }, ui);
+      svgEl(`circle`, { class: `sketchnote-handle sketchnote-solid-turn-handle`, cx: h.turn[0], cy: h.turn[1], r: 6 / z }, ui);
     }
     const s = 10 / z;
     for (const i of visibleCorners(el)) svgEl(`rect`, { class: `sketchnote-handle`, x: corners[i][0] - s / 2, y: corners[i][1] - s / 2, width: s, height: s }, ui);

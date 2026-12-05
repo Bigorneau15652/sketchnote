@@ -86,6 +86,7 @@ export function drawFunctions(): DrawFunction[] {
       help: () => [
         t(`Trace un solide en tirant sur le dessin : cube, parallélépipède, pyramide, cylindre, cône, prisme, hexaèdre, dodécaèdre ou sphère. La couleur de remplissage est la couleur de base, chaque face est plus claire ou plus sombre selon la lumière.`),
         t(`Le menu flottant à côté du bouton choisit le solide. Les réglages Éclairage, Contraste et Profondeur s'appliquent au solide sélectionné.`),
+        t(`Quand le solide est sélectionné, le point vert le fait tourner dans l'espace et le point orange règle sa profondeur. Ctrl et un coin tirent ce coin seul. Maj garde les proportions quand on étire.`),
       ],
       tools: [`solid`],
       sections: [`colour`, `fill`, `transparency`, `width`, `look`, `solid`],

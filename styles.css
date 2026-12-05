@@ -1874,3 +1874,16 @@ body.sketchnote-zen .workspace-tab-header-container {
 .sketchnote-page-modal .modal-title {
   margin-bottom: 4px;
 }
+
+/* The two handles of a selected solid: the green one turns it in space, the orange one sets its depth. Explicit colours, so that they read on a light and on a dark page. */
+.sketchnote-solid-turn-handle {
+  fill: #22a559;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.sketchnote-solid-depth-handle {
+  fill: #f59e0b;
+  stroke: #ffffff;
+  stroke-width: 2;
+}

@@ -51,6 +51,7 @@ import { DEFAULT_PORTRAIT, DEFAULT_PORTRAIT_LOOK, DEFAULT_PORTRAIT_SIZE, Portrai
 import { PortraitWindow } from "./portrait-window";
 import { FigureWindow } from "./figure-window";
 import { DeformableShape, isDeformed, restoreShape } from "./deform";
+import { changeSolidView, isSolid, isWarped, straightenSolid } from "./solid-edit";
 import { cleanSolid, DEFAULT_SOLID, SOLID_KINDS, SOLID_LIMITS, SolidData, SolidKind, solidElement, solidName, withSolid } from "./solids";
 import { DEFAULT_BUILD, DEFAULT_FACE, DEFAULT_FIGURE_SIZE, DEFAULT_LOOK, FigureData, figureElementOf, PoseId, figureOf, withFigure } from "./figure";
 import { BUBBLE_FORMS, BubbleForm, FESTOON_FORMS, FestoonForm, ShapeForm } from "./shape-forms";
@@ -521,7 +522,9 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
   protected changeSolids(partial: Partial<SolidData>): void {
     this.solidDefaults = cleanSolid({ ...this.currentSolid(), ...partial });
     const ids = new Set(this.selectedElements().filter((e) => e.type === `icon` && e.solid !== undefined && !isLocked(e)).map((e) => e.id));
-    if (ids.size > 0) this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) && e.type === `icon` && e.solid ? withSolid(e, cleanSolid({ ...e.solid, ...partial })) : e)));
+    // The depth keeps the size of the front face: the box of the solid changes with it. The other choices keep the box.
+    const change = (e: IconElement & { solid: SolidData }): IconElement => (partial.depth !== undefined && isSolid(e) ? changeSolidView(e, { depth: partial.depth }) : withSolid(e, cleanSolid({ ...e.solid, ...partial })));
+    if (ids.size > 0) this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) && e.type === `icon` && e.solid ? change(e as IconElement & { solid: SolidData }) : e)));
     this.lastPanel = ``;
     this.syncPanel();
   }
@@ -548,9 +551,9 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
 
   // Puts the selected shapes that were deformed back as they were: the same box with the usual outline of their type.
   protected restoreShapes(): void {
-    const ids = new Set(this.selectedElements().filter((e) => isDeformed(e) && !isLocked(e)).map((e) => e.id));
+    const ids = new Set(this.selectedElements().filter((e) => (isDeformed(e) || (isSolid(e) && isWarped(e))) && !isLocked(e)).map((e) => e.id));
     if (ids.size === 0) return;
-    this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) && isDeformed(e) ? restoreShape(e as DeformableShape) : e)));
+    this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) ? (isSolid(e) ? straightenSolid(e) : isDeformed(e) ? restoreShape(e as DeformableShape) : e) : e)));
   }
 
   protected editPictures(change: (el: ImageElement) => ImageElement): void {
