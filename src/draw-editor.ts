@@ -1428,6 +1428,10 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     this.dropdown(warpRow, t(`Déformation du texte`), [`none`, ...WARP_KINDS] as (WarpKind | `none`)[], (v) => `sketchnote-warp-${v}`, warpName, (s) => s.warp, (v) => ({ warp: v }), true);
     this.slider(warpSec, t(`Intensité`), t(`Intensité de la déformation : d'un sens à l'autre, 0 pour aucune`), -100, 100, 5, (s) => Math.round(s.warpAmount * 100), (v) => ({ warpAmount: v / 100 }), (s) => s.warp !== `none`);
     this.checkbox(warpSec, `align-vertical-space-around`, t(`Texte vertical`), (s) => s.vertical, (on) => ({ vertical: on }));
+    // The relief (3D) of the text: its thickness, where the light comes from (the relief goes the other way) and how the colour of the sides is moved from its automatic shade.
+    this.slider(warpSec, t(`Épaisseur 3D`), t(`Épaisseur du relief des lettres, en pixels (0 pour aucun)`), 0, 30, 1, (s) => s.relief, (v) => ({ relief: v }));
+    this.slider(warpSec, t(`Lumière du relief`), t(`Angle d'où vient la lumière : le relief va de l'autre côté (0 à droite, 90 en haut, 180 à gauche, 270 en bas)`), 0, 360, 15, (s) => s.reliefLight, (v) => ({ reliefLight: v }), (s) => s.relief > 0);
+    this.slider(warpSec, t(`Couleur des côtés`), t(`Couleur des côtés du relief : 0 pour la teinte automatique, vers la gauche plus sombre, vers la droite plus claire`), -100, 100, 5, (s) => s.reliefTone, (v) => ({ reliefTone: v }), (s) => s.relief > 0);
 
     // The effects of every element: the opacity, then the shadow and the reflection, which are checked to be used and then unfold their settings.
     const effectSec = this.section(props, `effects`);

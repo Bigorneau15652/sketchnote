@@ -1,6 +1,7 @@
 // Draws the elements of a page or of a drawing into an SVG group. Built with the DOM only: nothing is ever parsed from text.
 // A hand drawn or clean line comes from shape-paths; a frame of a drawing shows the drawing it points to, fitted to its width.
 import { DEFAULT_WARP_AMOUNT, glyphTransform, layoutWarp } from "./text-warp";
+import { DEFAULT_RELIEF_LIGHT, reliefLayers, sideColor } from "./text-relief";
 import { ArrowElement, DrawingElement, ImageElement, isStroked, LineElement, SketchElement, TextElement } from "./elements";
 import { imageUrl } from "./image-registry";
 import { outlineExtent } from "./extent";
@@ -152,9 +153,18 @@ function drawLabel(el: LabeledShape, parent: Element, ink: string): void {
   });
 }
 
-// Draws a text: one line of the SVG text for each line of the text, each one centred on its own height, so that the position does not depend on the font. The lines keep
-// their spaces and are set from the text of the element as plain text.
+// Draws a text: its relief (copies of the letters pushed away from the light, in the colour of the sides) when it has one, then the text itself.
 function drawText(el: TextElement, parent: Element): void {
+  if (el.relief !== undefined && el.relief > 0) {
+    const side = sideColor(el.stroke, el.reliefTone ?? 0);
+    for (const [dx, dy] of reliefLayers(el.relief, el.reliefLight ?? DEFAULT_RELIEF_LIGHT)) drawTextOnce(el, svgEl(`g`, { transform: `translate(${dx} ${dy})`, class: `sketchnote-text-relief` }, parent), side, `sketchnote-text-depth`);
+  }
+  drawTextOnce(el, parent, el.stroke, `sketchnote-text`);
+}
+
+// Draws a text once, in a colour: one line of the SVG text for each line of the text, each one centred on its own height, so that the position does not depend on the font. The lines
+// keep their spaces and are set from the text of the element as plain text.
+function drawTextOnce(el: TextElement, parent: Element, colour: string, cls: string): void {
   const anchor = el.align === `center` ? `middle` : el.align === `right` ? `end` : `start`;
   const x = el.align === `center` ? el.x + el.width / 2 : el.align === `right` ? el.x + el.width : el.x;
   const turn: Record<string, string> = el.angle ? { transform: `rotate(${el.angle} ${el.x + el.width / 2} ${el.y + el.height / 2})` } : {};
@@ -165,7 +175,7 @@ function drawText(el: TextElement, parent: Element): void {
       { text: el.text, size: el.size, align: el.align ?? `left`, zone: el.zone === true, width: el.width, height: el.height, vertical: el.vertical === true, warp: el.warp ?? null, amount: el.warpAmount ?? DEFAULT_WARP_AMOUNT },
       (ch) => measureLine(ch, el.font, el.size),
     );
-    const letters = svgEl(`g`, { class: `sketchnote-text sketchnote-text-letters`, "font-family": fontStack(el.font), "font-size": el.size, fill: el.stroke, "text-anchor": `middle`, "dominant-baseline": `central`, style: `white-space:pre` }, holder);
+    const letters = svgEl(`g`, { class: `${cls} sketchnote-text-letters`, "font-family": fontStack(el.font), "font-size": el.size, fill: colour, "text-anchor": `middle`, "dominant-baseline": `central`, style: `white-space:pre` }, holder);
     for (const g of layout.glyphs) {
       if (g.char.trim() === ``) continue;
       const letter = svgEl(`text`, { transform: glyphTransform(g, el.x, el.y) }, letters);
@@ -173,7 +183,7 @@ function drawText(el: TextElement, parent: Element): void {
     }
     return;
   }
-  const group = svgEl(`text`, { class: `sketchnote-text`, "font-family": fontStack(el.font), "font-size": el.size, fill: el.stroke, "text-anchor": anchor, "dominant-baseline": `central`, style: `white-space:pre` }, holder);
+  const group = svgEl(`text`, { class: cls, "font-family": fontStack(el.font), "font-size": el.size, fill: colour, "text-anchor": anchor, "dominant-baseline": `central`, style: `white-space:pre` }, holder);
   // A text zone wraps its lines to its width; any other text keeps its own lines.
   const lines = el.zone === true ? wrapLines(el.text, el.width, (line) => measureLine(line, el.font, el.size)) : textLines(el.text);
   lines.forEach((line, i) => {
