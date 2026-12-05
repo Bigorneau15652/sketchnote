@@ -15,6 +15,7 @@ import { IconStore } from "./icon-store";
 import { isImageName } from "./image-files";
 import { setImageResolver } from "./image-registry";
 import { createEmptyDoc, serializeSketchnote } from "./file-format";
+import { defaultLayout } from "./layout";
 import { setLanguage, t } from "./i18n";
 import { PluginApi } from "./plugin-api";
 import { DEFAULT_SETTINGS, readSettings, SketchnoteSettings } from "./settings";
@@ -195,7 +196,7 @@ export default class SketchnotePlugin extends Plugin {
   // Creates an empty sketchnote file and opens it in a new tab, or in the tab that is given (the empty one that shows the action New sketchnote).
   private async createSketchnote(leaf?: WorkspaceLeaf): Promise<void> {
     try {
-      const file: TFile = await this.app.vault.create(await this.freePath(), serializeSketchnote(createEmptyDoc()));
+      const file: TFile = await this.app.vault.create(await this.freePath(), serializeSketchnote({ ...createEmptyDoc(), layout: defaultLayout(`free`) }));
       const target = leaf ?? this.app.workspace.getLeaf(`tab`);
       await target.openFile(file);
       // The window of the page settings opens on the new sketchnote, so that its format and its structure are chosen at once.

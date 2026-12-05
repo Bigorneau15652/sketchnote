@@ -33,6 +33,11 @@ test(`une zone de plus donne au moins un emplacement de plus`, () => {
   for (const type of LAYOUT_TYPES) {
     const layout = defaultLayout(type);
     const more = addZone(layout);
+    // The zones of the free structure are traced, not counted.
+    if (type === `free`) {
+      assert.equal(more, null);
+      continue;
+    }
     assert.ok(more, type);
     if (more) assert.ok(buildStructure(more, page).slots.length > buildStructure(layout, page).slots.length, type);
   }

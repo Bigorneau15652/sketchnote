@@ -47,6 +47,7 @@ export class PageModal extends Modal {
 
   // Draws the window when it opens.
   onOpen(): void {
+    this.modalEl.addClass(`sketchnote-page-modal`);
     this.build();
   }
 
@@ -131,29 +132,28 @@ export class PageModal extends Modal {
 
     this.buildPaletteFields(el);
     this.buildLayoutFields(el);
+    this.compact(el);
+  }
+
+  // Makes the window shorter so that every field is seen without scrolling: the explanation under the name of a field becomes its tooltip.
+  private compact(el: HTMLElement): void {
+    for (const item of Array.from(el.querySelectorAll<HTMLElement>(`.setting-item`))) {
+      const desc = item.querySelector<HTMLElement>(`.setting-item-description`);
+      const name = item.querySelector<HTMLElement>(`.setting-item-name`);
+      if (!desc) continue;
+      const text = desc.textContent ?? ``;
+      desc.remove();
+      if (text !== `` && name) {
+        name.setAttribute(`title`, text);
+        item.setAttribute(`title`, text);
+      }
+    }
   }
 
   // Builds the palette of the page: a list of palettes (the eight that are ready to use and the ones of the user), then its 3 to 8 colours, offered first in the colour window. A colour
   // picked in the window does not draw the window again, so that the picker stays open while the colour is chosen.
   private buildPaletteFields(el: HTMLElement): void {
     const store = this.palettes?.get() ?? null;
-    if (store && this.palettes) {
-      const entries = allPalettes(store);
-      const chosen = this.paletteId ? entries.find((p) => p.id === this.paletteId) ?? null : null;
-      new Setting(el)
-        .setName(t(`Palette`))
-        .setDesc(t(`Huit palettes toutes faites et les vôtres. Choisir une palette remplace les couleurs de la page ; les couleurs se changent ensuite une à une.`))
-        .addDropdown((d) => {
-          d.addOption(`none`, t(`Couleurs personnelles`));
-          for (const p of entries) d.addOption(p.id, p.edited ? `${p.name} *` : p.name);
-          d.setValue(chosen ? chosen.id : `none`).onChange((v) => {
-            const found = entries.find((p) => p.id === v) ?? null;
-            this.paletteId = found ? found.id : null;
-            if (found) this.commitChange(changePalette(this.page, found.colors), this.layout);
-            else this.build();
-          });
-        });
-    }
     const setting = new Setting(el)
       .setName(t(`Couleurs de la palette`))
       .setDesc(t(`De 3 à 8 couleurs proposées en premier dans la fenêtre des couleurs. Elles sont copiées dans chaque nouveau dessin.`));
@@ -177,7 +177,18 @@ export class PageModal extends Modal {
   private buildPaletteActions(el: HTMLElement, store: PaletteStore, access: PaletteAccess): void {
     const entries = allPalettes(store);
     const current: PaletteEntry | null = this.paletteId ? entries.find((p) => p.id === this.paletteId) ?? null : null;
-    const row = new Setting(el).setName(t(`Garder ces couleurs`));
+    const row = new Setting(el).setName(t(`Sauvegarder - charger les palettes de couleur`));
+    // Loading: the list of the palettes (the eight that are ready to use and the ones of the user); choosing one replaces the colours of the page.
+    row.addDropdown((d) => {
+      d.addOption(`none`, t(`Couleurs personnelles`));
+      for (const p of entries) d.addOption(p.id, p.edited ? `${p.name} *` : p.name);
+      d.setValue(current ? current.id : `none`).onChange((v) => {
+        const found = entries.find((p) => p.id === v) ?? null;
+        this.paletteId = found ? found.id : null;
+        if (found) this.commitChange(changePalette(this.page, found.colors), this.layout);
+        else this.build();
+      });
+    });
     const askName = (proposed: string): void => {
       new NameModal(this.app, t(`Nouvelle palette`), t(`Nom de la palette`), proposed, (name) => {
         const added = addPalette(access.get(), name, this.page.palette);
@@ -229,7 +240,7 @@ export class PageModal extends Modal {
       .setDesc(t(`Dessine les séparations, les flèches et les liens de la structure, et montre en pointillés où placer les contenus pendant l'édition (ces pointillés ne sont jamais imprimés). Changer la structure ou la taille de la page remplace ce qu'elle a dessiné.`))
       .addDropdown((d) => {
         d.addOption(`none`, t(`Aucune`));
-        const names: Record<LayoutType, string> = { linear: `Linear`, radial: `Radial`, vertical: `Vertical`, path: `Path`, modular: `Modular`, skyscraper: `Skyscraper`, popcorn: `Popcorn` };
+        const names: Record<LayoutType, string> = { free: t(`Libre : zones tracées à la main`), linear: `Linear`, radial: `Radial`, vertical: `Vertical`, path: `Path`, modular: `Modular`, skyscraper: `Skyscraper`, popcorn: `Popcorn` };
         for (const type of LAYOUT_TYPES) d.addOption(type, names[type]);
         d.setValue(this.layout ? this.layout.type : `none`).onChange((v) => this.apply(this.page, v === `none` ? null : defaultLayout(v as LayoutType)));
       });
@@ -237,6 +248,7 @@ export class PageModal extends Modal {
     if (layout === null) return;
     const limits = LAYOUT_LIMITS[layout.type];
     const labels: Record<LayoutType, string> = {
+      free: ``,
       linear: t(`Nombre de colonnes`),
       radial: t(`Nombre d'éléments autour du centre`),
       vertical: t(`Nombre de flèches`),
@@ -245,6 +257,19 @@ export class PageModal extends Modal {
       skyscraper: t(`Nombre de colonnes`),
       popcorn: t(`Nombre de bulles`),
     };
+    if (layout.type === `free`) {
+      new Setting(el)
+        .setName(t(`Forme des nouvelles zones`))
+        .setDesc(t(`Pour ajouter une zone, cliquez sur le bouton Tracer une zone de la barre du bas, puis tirez sur la page. Un clic sur une zone la sélectionne : ses poignées la redimensionnent, tirer à l'intérieur la déplace et la touche Suppr la retire. Ce qui est dessiné dans la zone la suit.`))
+        .addDropdown((d) => {
+          d.addOption(`rect`, t(`Rectangle`));
+          d.addOption(`ellipse`, t(`Ellipse`));
+          d.setValue(layout.zoneShape ?? `rect`).onChange((v) => {
+            if (v === `rect` || v === `ellipse`) this.apply(this.page, normalizeLayout({ ...layout, zoneShape: v }));
+          });
+        });
+      return;
+    }
     new Setting(el)
       .setName(labels[layout.type])
       .addSlider((s) => s.setLimits(limits.min, limits.max, 1).setValue(layout.count).setDynamicTooltip().onChange((v) => this.apply(this.page, normalizeLayout({ ...layout, count: v }))));
