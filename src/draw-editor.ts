@@ -38,6 +38,7 @@ import { LibraryModal, SaveDrawingModal } from "./library-modal";
 import { drawingFromSelection, libraryElements, libraryName, libraryPath, PLACE_SHARE, placeDrawing } from "./library-file";
 import { serializeSketchdraw, SketchdrawDoc } from "./drawing-file";
 import { svgEl } from "./svg";
+import { lightAngleAt, lightPointOf } from "./light-pad";
 import { applyStyleToIds, brushDefaultsPatch, cleanPatch, defaultStyle, MAX_WIDTH, MIN_WIDTH, StylePatch, styleOf, TEXT_SIZES, ToolStyle } from "./style";
 import { CreationTool, dragBox, textElement, zoneElement, zoneFontSize } from "./tools";
 import { isLabeledShape, labelBox, labelColor, LabeledShape, pathMiddle } from "./labels";
@@ -542,8 +543,54 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     return JSON.stringify(this.currentSolid());
   }
 
+  // Adds the pad of the light: a small square with a star that is moved to say where the light comes from (0 to the right, 90 at the top, 180 to the left, 270 at the bottom).
+  // It sets the light of every selected solid and the light of the relief of every selected text, so that a selection has exactly the same light.
+  private lightPad(parent: HTMLElement, help: string, read: (s: ToolStyle) => number, visible?: (s: ToolStyle) => boolean): void {
+    const wrap = parent.createDiv({ cls: `sketchnote-light-pad` });
+    wrap.setAttribute(`role`, `slider`);
+    wrap.setAttribute(`aria-label`, help);
+    wrap.setAttribute(`title`, help);
+    const svg = svgEl(`svg`, { viewBox: `-50 -50 100 100`, class: `sketchnote-light-pad-svg` }, wrap);
+    svgEl(`circle`, { cx: 0, cy: 0, r: 31, class: `sketchnote-light-pad-ring` }, svg);
+    svgEl(`path`, { d: `M-44 0 H44 M0 -44 V44`, class: `sketchnote-light-pad-axes` }, svg);
+    const star = svgEl(`path`, { d: `M0 -11 L3.2 -3.6 L11 -3.4 L4.9 1.6 L7 9.4 L0 5 L-7 9.4 L-4.9 1.6 L-11 -3.4 L-3.2 -3.6 Z`, class: `sketchnote-light-pad-star` }, svg);
+    const place = (angle: number): void => {
+      const [x, y] = lightPointOf(angle);
+      star.setAttribute(`transform`, `translate(${(x * 50).toFixed(1)} ${(y * 50).toFixed(1)})`);
+      wrap.setAttribute(`aria-valuenow`, String(Math.round(angle)));
+    };
+    const move = (ev: PointerEvent): void => {
+      const box = wrap.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return;
+      const angle = lightAngleAt(((ev.clientX - box.left) / box.width - 0.5) * 2, ((ev.clientY - box.top) / box.height - 0.5) * 2, ev.shiftKey ? 15 : 1);
+      if (angle === null) return;
+      place(angle);
+      this.setLight(angle);
+    };
+    wrap.addEventListener(`pointerdown`, (ev) => {
+      ev.preventDefault();
+      try {
+        wrap.setPointerCapture(ev.pointerId);
+      } catch {
+        // A pointer that cannot be captured still moves the star while it is over the pad.
+      }
+      move(ev);
+    });
+    wrap.addEventListener(`pointermove`, (ev) => {
+      if (ev.buttons === 1) move(ev);
+    });
+    this.sliders.push({ wrap, set: place, read, visible });
+  }
+
+  // Sets the same light on every selected solid and every selected text with relief, and on the next solid and text.
+  protected setLight(angle: number): void {
+    const hasSolid = this.selectedElements().some((e) => e.type === `icon` && e.solid !== undefined);
+    if (hasSolid || this.selected.size === 0) this.changeSolids({ light: angle });
+    this.change({ reliefLight: angle });
+  }
+
   // Adds a field of the solid (the light, the contrast, the depth): a number with its pictogram, for the selected solid or for the next one.
-  private solidField(parent: HTMLElement, icon: string, help: string, key: `light` | `contrast` | `depth`, step: number, unit: string): void {
+  private solidField(parent: HTMLElement, icon: string, help: string, key: `contrast` | `depth`, step: number, unit: string): void {
     const limits = SOLID_LIMITS[key];
     const field = valueField({ parent, icon, tooltip: help, min: limits.min, max: limits.max, step, unit, presets: presetValues(limits.min, limits.max, step), stepButtons: true, onChange: (v) => this.changeSolids({ [key]: v }) });
     this.sliders.push({ wrap: field.el, set: (v) => field.set(v), read: () => this.currentSolid()[key] });
@@ -1390,7 +1437,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     // A solid (a cube, a sphere...): where the light comes from, how different the faces are and how deep the solid is.
     const solidSec = this.section(props, `solid`);
     this.sectionIcon(solidSec, `box`, t(`Solide`));
-    this.solidField(solidSec, `sun`, t(`Éclairage : d'où vient la lumière (0 à droite, 90 en haut, 180 à gauche, 270 en bas)`), `light`, 15, ` °`);
+    this.lightPad(solidSec, t(`Éclairage : déplacez l'étoile pour choisir d'où vient la lumière (Maj pour des pas de 15 degrés)`), () => this.currentSolid().light);
     this.solidField(solidSec, `sun-moon`, t(`Contraste entre les faces, de 0 (toutes pareilles) à 100`), `contrast`, 5, ` %`);
     this.solidField(solidSec, `layers`, t(`Profondeur du solide`), `depth`, 5, ` %`);
 
@@ -1430,7 +1477,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     this.checkbox(warpSec, `align-vertical-space-around`, t(`Texte vertical`), (s) => s.vertical, (on) => ({ vertical: on }));
     // The relief (3D) of the text: its thickness, where the light comes from (the relief goes the other way) and how the colour of the sides is moved from its automatic shade.
     this.slider(warpSec, t(`Épaisseur 3D`), t(`Épaisseur du relief des lettres, en pixels (0 pour aucun)`), 0, 30, 1, (s) => s.relief, (v) => ({ relief: v }));
-    this.slider(warpSec, t(`Lumière du relief`), t(`Angle d'où vient la lumière : le relief va de l'autre côté (0 à droite, 90 en haut, 180 à gauche, 270 en bas)`), 0, 360, 15, (s) => s.reliefLight, (v) => ({ reliefLight: v }), (s) => s.relief > 0);
+    this.lightPad(warpSec, t(`Éclairage du relief : déplacez l'étoile pour choisir d'où vient la lumière (Maj pour des pas de 15 degrés)`), (st) => st.reliefLight, (st) => st.relief > 0);
     this.slider(warpSec, t(`Couleur des côtés`), t(`Couleur des côtés du relief : 0 pour la teinte automatique, vers la gauche plus sombre, vers la droite plus claire`), -100, 100, 5, (s) => s.reliefTone, (v) => ({ reliefTone: v }), (s) => s.relief > 0);
 
     // The effects of every element: the opacity, then the shadow and the reflection, which are checked to be used and then unfold their settings.

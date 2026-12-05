@@ -1887,3 +1887,43 @@ body.sketchnote-zen .workspace-tab-header-container {
   stroke: #ffffff;
   stroke-width: 2;
 }
+
+/* The pad of the light (3D solids and relief of the texts): a small square with a star that is moved around a ring. Colours are explicit so that it reads in both themes. */
+.sketchnote-light-pad {
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-primary);
+  cursor: crosshair;
+  touch-action: none;
+  vertical-align: middle;
+}
+
+.sketchnote-light-pad-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sketchnote-light-pad-ring {
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.sketchnote-light-pad-axes {
+  fill: none;
+  stroke: var(--background-modifier-border);
+  stroke-width: 1.5;
+}
+
+.sketchnote-light-pad-star {
+  fill: #f59e0b;
+  stroke: #b45309;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
