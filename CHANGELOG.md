@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.140.0
+
+English
+
+Turning and deepening the 3D shapes. A selected solid now has two coloured handles: the green one, in the middle, turns it in space (dragging to the right or downward shows another side), the orange one sets its depth (the front face keeps its size while the solid gets deeper or flatter, as in office suites). Ctrl and a corner of the box pulls that corner alone, the faces follow and the opposite corner stays in place; the button to restore the original shape puts the corners back. The usual handles, Shift (keep the proportions) and Alt (from the centre) work as for the other shapes. The solids are now real objects of three dimensions: each one is turned, tilted and lit by a light that stays where it is on the page, and its outline is made of the edges that are really seen. The depth slider keeps the size of the front face. A solid saved with the previous version is drawn again with the default view.
+
+Français
+
+Rotation et profondeur des formes 3D. Un solide sélectionné a maintenant deux poignées de couleur : la verte, au milieu, le fait tourner dans l'espace (en tirant vers la droite ou vers le bas on voit une autre face), l'orange règle sa profondeur (la face avant garde sa taille pendant que le solide devient plus profond ou plus plat, comme dans les suites bureautiques). Ctrl et un coin de la boîte tire ce coin seul, les faces suivent et le coin opposé reste en place ; le bouton de rétablissement de la forme d'origine remet les coins. Les poignées habituelles, Maj (garder les proportions) et Alt (depuis le centre) fonctionnent comme pour les autres formes. Les solides sont désormais de vrais objets en trois dimensions : chacun est tourné, incliné et éclairé par une lumière qui reste où elle est sur la page, et son contour est fait des arêtes réellement vues. La glissière de profondeur garde la taille de la face avant. Un solide enregistré avec la version précédente est redessiné avec la vue par défaut.
+
 ## 0.130.0
 
 English

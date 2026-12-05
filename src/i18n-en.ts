@@ -486,6 +486,7 @@ const PAIRS: [string, string][] = [
   [`Formes 3D`, `3D shapes`],
   [`Trace un solide en tirant sur le dessin : cube, parallélépipède, pyramide, cylindre, cône, prisme, hexaèdre, dodécaèdre ou sphère. La couleur de remplissage est la couleur de base, chaque face est plus claire ou plus sombre selon la lumière.`, `Draws a solid by dragging on the drawing: cube, cuboid, pyramid, cylinder, cone, prism, hexahedron, dodecahedron or sphere. The fill colour is the base colour, each face is lighter or darker depending on the light.`],
   [`Le menu flottant à côté du bouton choisit le solide. Les réglages Éclairage, Contraste et Profondeur s'appliquent au solide sélectionné.`, `The floating menu beside the button chooses the solid. The Lighting, Contrast and Depth settings apply to the selected solid.`],
+  [`Quand le solide est sélectionné, le point vert le fait tourner dans l'espace et le point orange règle sa profondeur. Ctrl et un coin tirent ce coin seul. Maj garde les proportions quand on étire.`, `When the solid is selected, the green dot turns it in space and the orange dot sets its depth. Ctrl and a corner pull that corner alone. Shift keeps the proportions when stretching.`],
   [`Cube`, `Cube`],
   [`Parallélépipède`, `Cuboid`],
   [`Pyramide`, `Pyramid`],

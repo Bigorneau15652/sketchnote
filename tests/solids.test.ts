@@ -40,3 +40,79 @@ test(`changer la couleur de remplissage redessine les faces`, () => {
   assert.notDeepEqual(next.type === `icon` ? next.shapes : null, el.shapes);
   assert.ok(withSolid(el, { ...DEFAULT_SOLID, kind: `cone` }).solid?.kind === `cone`);
 });
+
+import { changeSolidView, deepenSolid, isSolid, pullSolidCorner, solidHandles, straightenSolid, turnSolid } from "../src/solid-edit";
+import type { IconElement } from "../src/elements";
+
+const made = (kind: `cube` | `pyramid` | `cylinder` | `sphere` | `dodecahedron` = `cube`, extra: Partial<IconElement> = {}): IconElement & { solid: typeof DEFAULT_SOLID } => {
+  const el = solidElement({ ...DEFAULT_SOLID, kind }, { x: 100, y: 80, w: 120, h: 100 }, `#3366cc`, ink, `s1`);
+  return { ...el, ...extra } as IconElement & { solid: typeof DEFAULT_SOLID };
+};
+
+test(`les choix de la vue sont controles a la lecture`, () => {
+  const s = readSolid({ kind: `cube`, yaw: 725, pitch: 500, warp: [0, 0, 0, 0, 0, 0, 0, 5] });
+  assert.ok(s);
+  assert.equal(s?.yaw, 360);
+  assert.equal(s?.pitch, 89);
+  assert.deepEqual(s?.warp, [0, 0, 0, 0, 0, 0, 0, 0.9]);
+  assert.equal(readSolid({ kind: `cube`, warp: [1, 2] })?.warp, undefined);
+  assert.equal(readSolid({ kind: `cube`, yaw: `x` }), null);
+});
+
+test(`tourner un solide change ses faces visibles et garde le point du milieu en place`, () => {
+  for (const extra of [{}, { angle: 30 }, { flipX: true }, { angle: -50, flipY: true }]) {
+    const el = made(`cube`, extra);
+    assert.ok(isSolid(el));
+    const before = solidHandles(el).turn;
+    const turned = turnSolid(el, [0, 0], [60, 30], false);
+    assert.notEqual(turned.solid.yaw, el.solid.yaw);
+    assert.notDeepEqual(turned.shapes, el.shapes);
+    const after = solidHandles(turned).turn;
+    assert.ok(Math.hypot(before[0] - after[0], before[1] - after[1]) < 0.2, JSON.stringify(extra));
+  }
+});
+
+test(`l inclinaison est bornee et le tour par pas de 15 degres`, () => {
+  const el = made();
+  const high = turnSolid(el, [0, 0], [0, 5000], false);
+  assert.equal(high.solid.pitch, 89);
+  const stepped = turnSolid(el, [0, 0], [-10, 0], true);
+  assert.equal(stepped.solid.yaw % 15, 0);
+});
+
+test(`la profondeur garde la face avant en place et l echelle`, () => {
+  for (const extra of [{}, { angle: 25, flipX: true }]) {
+    const el = made(`cube`, extra);
+    const deeper = changeSolidView(el, { depth: 60 });
+    assert.equal(deeper.solid.depth, 60);
+    assert.ok(deeper.width !== el.width || deeper.height !== el.height);
+    const h = solidHandles(el).depth;
+    assert.ok(h);
+    const moved = deepenSolid(el, [h![0] + 15, h![1] - 15]);
+    assert.notEqual(moved.solid.depth, el.solid.depth);
+  }
+  assert.equal(solidHandles(made(`sphere`)).depth, null);
+  assert.equal(solidHandles(made(`cylinder`)).depth, null);
+});
+
+test(`tirer un coin deforme le solide et l angle oppose reste en place`, () => {
+  const el = made(`cube`);
+  const pulled = pullSolidCorner(el, 1, [220, 80], [260, 60]);
+  assert.ok(pulled.solid.warp);
+  assert.notDeepEqual(pulled.shapes, el.shapes);
+  const back = straightenSolid(pulled);
+  assert.equal(back.solid.warp, undefined);
+  assert.ok(Math.abs(back.width - el.width) < 1 && Math.abs(back.height - el.height) < 1);
+});
+
+test(`chaque solide se dessine sous tous les angles sans point invalide`, () => {
+  for (const kind of SOLID_KINDS) {
+    for (const yaw of [0, 90, 200, 330]) {
+      for (const pitch of [-89, -30, 0, 45, 89]) {
+        const shapes = solidShapes({ ...DEFAULT_SOLID, kind, yaw, pitch, warp: [0.1, 0, -0.2, 0.1, 0, 0.3, 0.2, 0] }, `#44aa88`);
+        assert.ok(shapes.length > 0);
+        assert.ok(shapes.every((s) => !s.d.includes(`NaN`) && !s.d.includes(`Infinity`)), `${kind} ${yaw} ${pitch}`);
+      }
+    }
+  }
+});

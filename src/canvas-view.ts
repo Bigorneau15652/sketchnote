@@ -29,6 +29,7 @@ import type { JointId } from "./figure";
 import { normalizeAngle, resizeElement, resizeSide, rotateAbout, rotateBy, scaleAbout, translate } from "./transform";
 import { MAX_FREEDRAW_POINTS } from "./elements";
 import { canDeform, pullCorner, pullVertex, vertexAt } from "./deform";
+import { deepenSolid, isSolid, pullSolidCorner, SolidElement, solidHandleAt, turnSolid } from "./solid-edit";
 import { isBubbleForm } from "./shape-forms";
 import { eraseFromPage, eraseTouches, withErase, withoutErase } from "./erase";
 import type { EraseShape } from "./erase-data";
@@ -52,6 +53,8 @@ type Gesture =
   | { kind: `tail`; pointerId: number; orig: SketchElement; moved: boolean }
   // A joint of an articulated figure dragged: the limb turns about its parent.
   | { kind: `joint`; pointerId: number; orig: SketchElement; joint: JointId; moved: boolean }
+  // A solid turned (the green handle), made deeper (the orange handle) or pulled by a corner (Ctrl and a corner).
+  | { kind: `solid`; pointerId: number; orig: SolidElement; mode: `turn` | `depth` | `corner`; corner: number; start: Point; moved: boolean }
   | { kind: `erase`; pointerId: number; points: Point[]; touched: Set<string>; size: number; shape: EraseShape; density: number; moved: boolean }
   | { kind: `point`; pointerId: number; orig: SketchElement; index: number; startClient: Point; moved: boolean }
   | { kind: `midpoint`; pointerId: number; orig: SketchElement; segment: number; startClient: Point; moved: boolean }
@@ -1064,6 +1067,11 @@ export abstract class CanvasView<D> extends TextFileView {
           return;
         }
       }
+      // Ctrl (Cmd on a Mac) and a corner of the box of a solid pull that corner alone.
+      if (el && isSolid(el) && (e.ctrlKey || e.metaKey) && handle && handle.kind === `resize`) {
+        this.gesture = { kind: `solid`, pointerId: e.pointerId, orig: el, mode: `corner`, corner: handle.corner, start: p, moved: false };
+        return;
+      }
       if (el && handle) {
         if (handle.kind === `rotate`) {
           const center = centerOf(boxOf(el).box);
@@ -1157,6 +1165,15 @@ export abstract class CanvasView<D> extends TextFileView {
   private startPointGesture(e: PointerEvent, p: Point, touch: boolean): boolean {
     const el = this.selectedElements()[0];
     if (this.startTailGesture(e, p)) return true;
+    // The two coloured handles of a solid: one turns it, the other sets its depth.
+    if (el && isSolid(el)) {
+      const handle = solidHandleAt(el, p, (touch ? 18 : 10) / this.zoom);
+      if (handle !== null) {
+        this.gesture = { kind: `solid`, pointerId: e.pointerId, orig: el, mode: handle, corner: 0, start: p, moved: false };
+        return true;
+      }
+      return false;
+    }
     if (el && el.type === `icon` && el.figure) {
       const joint = jointAt(el, p, (touch ? 18 : 10) / this.zoom);
       if (joint !== null) {
@@ -1432,6 +1449,10 @@ export abstract class CanvasView<D> extends TextFileView {
         g.points.push(p);
         this.extendErase(g, last, p);
       }
+    } else if (g.kind === `solid`) {
+      if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) * this.zoom < 3) return;
+      g.moved = true;
+      this.replaceElement(g.mode === `turn` ? turnSolid(g.orig, g.start, p, e.shiftKey) : g.mode === `depth` ? deepenSolid(g.orig, p) : pullSolidCorner(g.orig, g.corner, g.start, p));
     } else if (g.kind === `joint`) {
       g.moved = true;
       if (g.orig.type === `icon`) this.replaceElement(dragFigureJoint(g.orig, g.joint, p));
@@ -1543,7 +1564,7 @@ export abstract class CanvasView<D> extends TextFileView {
       this.finishCreation(g, base);
       return;
     }
-    if ((g.kind === `move` || g.kind === `resize` || g.kind === `deform` || g.kind === `resizeSide` || g.kind === `rotate` || g.kind === `blockResize` || g.kind === `blockRotate` || g.kind === `tail` || g.kind === `joint` || g.kind === `erase` || g.kind === `point` || g.kind === `midpoint`) && g.moved && base) {
+    if ((g.kind === `move` || g.kind === `resize` || g.kind === `deform` || g.kind === `resizeSide` || g.kind === `rotate` || g.kind === `blockResize` || g.kind === `blockRotate` || g.kind === `tail` || g.kind === `joint` || g.kind === `solid` || g.kind === `erase` || g.kind === `point` || g.kind === `midpoint`) && g.moved && base) {
       this.history.push(base);
       this.onElementsChanged();
       this.requestSave();
