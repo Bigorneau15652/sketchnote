@@ -129,3 +129,15 @@ test(`la pyramide a trois faces de cote et un dessous`, () => {
   }
   assert.equal(most, 3);
 });
+
+test(`a light from the front lights the face turned to us more than the others`, () => {
+  const faces = (reach: number): string => JSON.stringify(solidShapes({ ...DEFAULT_SOLID, kind: `cube`, lightReach: reach }, `#d96b6b`));
+  assert.notEqual(faces(0), faces(85));
+});
+
+test(`a solid without the reach of the light keeps its old look`, () => {
+  const old = readSolid({ kind: `cube`, light: 135, contrast: 60, depth: 35, yaw: 28, pitch: 22 });
+  assert.equal(old?.lightReach, 85);
+  assert.equal(readSolid({ kind: `cube`, lightReach: 140 })?.lightReach, 100);
+  assert.equal(readSolid({ kind: `cube`, lightReach: `a` }), null);
+});

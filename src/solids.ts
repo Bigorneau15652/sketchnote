@@ -16,6 +16,8 @@ export interface SolidData {
   kind: SolidKind;
   // Where the light comes from, in degrees: 0 from the right, 90 from above, 180 from the left, 270 from below.
   light: number;
+  // How oblique the light is, from 0 (from the front: the faces turned to us are the brightest, the others are alike) to 100 (almost level with the surface). Usual: 85.
+  lightReach: number;
   // How different the faces are, from 0 (all the same) to 100.
   contrast: number;
   // How deep the solid is (35 is as deep as it is wide for a cube), from 10 to 70.
@@ -27,9 +29,9 @@ export interface SolidData {
   warp?: number[];
 }
 
-export const DEFAULT_SOLID: SolidData = { kind: `cube`, light: 135, contrast: 60, depth: 35, yaw: 28, pitch: 22 };
+export const DEFAULT_SOLID: SolidData = { kind: `cube`, light: 135, lightReach: 85, contrast: 60, depth: 35, yaw: 28, pitch: 22 };
 export const DEFAULT_SOLID_COLOR = `#d96b6b`;
-export const SOLID_LIMITS = { light: { min: 0, max: 360 }, contrast: { min: 0, max: 100 }, depth: { min: 10, max: 70 }, yaw: { min: 0, max: 360 }, pitch: { min: -89, max: 89 } };
+export const SOLID_LIMITS = { light: { min: 0, max: 360 }, lightReach: { min: 0, max: 100 }, contrast: { min: 0, max: 100 }, depth: { min: 10, max: 70 }, yaw: { min: 0, max: 360 }, pitch: { min: -89, max: 89 } };
 export const WARP_LIMIT = 0.9;
 
 const clampNum = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
@@ -43,12 +45,13 @@ export function readSolid(value: unknown): SolidData | null {
   if (!isSolidKind(v.kind)) return null;
   const num = (x: unknown, fallback: number, min: number, max: number): number | null => (x === undefined ? fallback : typeof x === `number` && Number.isFinite(x) ? clampNum(Math.round(x), min, max) : null);
   const light = num(v.light, DEFAULT_SOLID.light, SOLID_LIMITS.light.min, SOLID_LIMITS.light.max);
+  const lightReach = num(v.lightReach, DEFAULT_SOLID.lightReach, SOLID_LIMITS.lightReach.min, SOLID_LIMITS.lightReach.max);
   const contrast = num(v.contrast, DEFAULT_SOLID.contrast, SOLID_LIMITS.contrast.min, SOLID_LIMITS.contrast.max);
   const depth = num(v.depth, DEFAULT_SOLID.depth, SOLID_LIMITS.depth.min, SOLID_LIMITS.depth.max);
   const yaw = num(v.yaw, DEFAULT_SOLID.yaw, SOLID_LIMITS.yaw.min, SOLID_LIMITS.yaw.max);
   const pitch = num(v.pitch, DEFAULT_SOLID.pitch, SOLID_LIMITS.pitch.min, SOLID_LIMITS.pitch.max);
-  if (light === null || contrast === null || depth === null || yaw === null || pitch === null) return null;
-  const out: SolidData = { kind: v.kind, light, contrast, depth, yaw, pitch };
+  if (light === null || lightReach === null || contrast === null || depth === null || yaw === null || pitch === null) return null;
+  const out: SolidData = { kind: v.kind, light, lightReach, contrast, depth, yaw, pitch };
   const warp = v.warp;
   if (Array.isArray(warp) && warp.length === 8 && warp.every((n) => typeof n === `number` && Number.isFinite(n))) {
     const list = (warp as number[]).map((n) => r3(clampNum(n, -WARP_LIMIT, WARP_LIMIT)));
@@ -66,12 +69,11 @@ export function cleanSolid(data: SolidData): SolidData {
 
 export type V3 = [number, number, number];
 
-// The direction of the light: it comes from the angle on the page, a little from the front.
-function lightVector(angle: number): V3 {
+// The direction of the light: it comes from the angle on the page, more or less from the front (at 0 it comes from the front, at 100 it is almost level with the page).
+function lightVector(angle: number, reach: number): V3 {
   const a = (angle * Math.PI) / 180;
-  const v: V3 = [Math.cos(a) * 0.8, -Math.sin(a) * 0.8, 0.55];
-  const l = Math.hypot(...v);
-  return [v[0] / l, v[1] / l, v[2] / l];
+  const h = (clampNum(reach, 0, 100) / 100) * 0.97;
+  return [Math.cos(a) * h, -Math.sin(a) * h, Math.sqrt(1 - h * h)];
 }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -262,7 +264,7 @@ function chains(edges: [number, number][]): { ids: number[]; closed: boolean }[]
 
 // Draws a solid with a colour: the shapes of its faces and of its edges, and the geometry that the handles need.
 export function solidGeometry(data: SolidData, color: string): SolidGeometry {
-  const light = lightVector(data.light);
+  const light = lightVector(data.light, data.lightReach);
   const prims: Prim[] = [];
   let points: Point[] = [];
   let at: (p: V3) => Point;
@@ -310,7 +312,8 @@ export function solidGeometry(data: SolidData, color: string): SolidGeometry {
     // The sphere: discs that get smaller and lean toward the light, and its outline. It looks the same from everywhere.
     const R = SIZE / 2;
     const a = (data.light * Math.PI) / 180;
-    const towards: Point = [Math.cos(a), -Math.sin(a)];
+    const lean = data.lightReach / DEFAULT_SOLID.lightReach;
+    const towards: Point = [Math.cos(a) * lean, -Math.sin(a) * lean];
     const circle = (cx: number, cy: number, r: number): Point[] => Array.from({ length: 48 }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / 48), cy + r * Math.sin((2 * Math.PI * i) / 48)] as Point);
     const steps = 28;
     for (let i = 0; i <= steps; i++) {

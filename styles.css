@@ -1888,7 +1888,7 @@ body.sketchnote-zen .workspace-tab-header-container {
   stroke-width: 2;
 }
 
-/* The pad of the light (3D solids and relief of the texts): a small square with a star that is moved around a ring. Colours are explicit so that it reads in both themes. */
+/* The pad of the light (3D solids and relief of the texts): a small square with a black cross that is moved inside a dotted circle. Colours are explicit so that it reads in both themes. */
 .sketchnote-light-pad {
   display: inline-block;
   width: 44px;
@@ -1921,9 +1921,16 @@ body.sketchnote-zen .workspace-tab-header-container {
   stroke-width: 1.5;
 }
 
-.sketchnote-light-pad-star {
-  fill: #f59e0b;
-  stroke: #b45309;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.sketchnote-light-pad-halo {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.sketchnote-light-pad-x {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 3.5;
+  stroke-linecap: round;
 }

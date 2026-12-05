@@ -5,6 +5,8 @@ import { hexToHsl, hslToHex, normalizeHex } from "./hsl";
 export const MAX_RELIEF = 30;
 export const DEFAULT_RELIEF_LIGHT = 135;
 export const MAX_RELIEF_TONE = 100;
+// How oblique the light of the relief is, from 0 (from the front: the relief hides behind the letters) to 100 (the whole thickness is seen).
+export const DEFAULT_RELIEF_REACH = 100;
 
 const clampNum = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
 
@@ -23,18 +25,26 @@ export function cleanReliefTone(n: number): number {
   return Number.isFinite(n) ? clampNum(Math.round(n), -MAX_RELIEF_TONE, MAX_RELIEF_TONE) : 0;
 }
 
+// Returns a reach of the light brought into 0 to 100.
+export function cleanReliefReach(n: number): number {
+  return Number.isFinite(n) ? clampNum(Math.round(n), 0, 100) : DEFAULT_RELIEF_REACH;
+}
+
 // The shift of the whole thickness on the page: opposite to the light (a light from above and on the left pushes the relief down and to the right).
-export function reliefVector(thickness: number, light: number): [number, number] {
+export function reliefVector(thickness: number, light: number, reach = DEFAULT_RELIEF_REACH): [number, number] {
   const a = (light * Math.PI) / 180;
-  const x = Math.round(-Math.cos(a) * thickness * 100) / 100;
-  const y = Math.round(Math.sin(a) * thickness * 100) / 100;
+  const length = thickness * (cleanReliefReach(reach) / 100);
+  const x = Math.round(-Math.cos(a) * length * 100) / 100;
+  const y = Math.round(Math.sin(a) * length * 100) / 100;
   return [x === 0 ? 0 : x, y === 0 ? 0 : y];
 }
 
 // The shifts of the copies of the text, from the farthest to the nearest: about one for each pixel of thickness.
-export function reliefLayers(thickness: number, light: number): [number, number][] {
-  const count = Math.min(MAX_RELIEF, Math.max(0, Math.ceil(thickness)));
-  const [vx, vy] = reliefVector(thickness, light);
+export function reliefLayers(thickness: number, light: number, reach = DEFAULT_RELIEF_REACH): [number, number][] {
+  const [vx, vy] = reliefVector(thickness, light, reach);
+  // A light from the front hides the relief behind the letters: there is nothing to draw.
+  if (vx === 0 && vy === 0) return [];
+  const count = Math.min(MAX_RELIEF, Math.max(1, Math.ceil((thickness * cleanReliefReach(reach)) / 100 - 1e-6)));
   const out: [number, number][] = [];
   for (let k = count; k >= 1; k--) out.push([Math.round((vx * k * 100) / count) / 100, Math.round((vy * k * 100) / count) / 100]);
   return out;
