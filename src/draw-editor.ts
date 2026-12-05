@@ -50,6 +50,7 @@ import { MIN_STAMP_SIZE, STAMP_IDS, stampName, StampId } from "./stamps";
 import { DEFAULT_PORTRAIT, DEFAULT_PORTRAIT_LOOK, DEFAULT_PORTRAIT_SIZE, PortraitData, portraitElement, withPortrait } from "./portrait";
 import { PortraitWindow } from "./portrait-window";
 import { FigureWindow } from "./figure-window";
+import { DeformableShape, isDeformed, restoreShape } from "./deform";
 import { DEFAULT_BUILD, DEFAULT_FACE, DEFAULT_FIGURE_SIZE, DEFAULT_LOOK, FigureData, figureElementOf, PoseId, figureOf, withFigure } from "./figure";
 import { BUBBLE_FORMS, BubbleForm, FESTOON_FORMS, FestoonForm, ShapeForm } from "./shape-forms";
 
@@ -492,6 +493,13 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
   }
 
   // Changes the selected pictures that are not locked with a function (their path, their crop or their border), as one change that can be undone.
+  // Puts the selected shapes that were deformed back as they were: the same box with the usual outline of their type.
+  protected restoreShapes(): void {
+    const ids = new Set(this.selectedElements().filter((e) => isDeformed(e) && !isLocked(e)).map((e) => e.id));
+    if (ids.size === 0) return;
+    this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) && isDeformed(e) ? restoreShape(e as DeformableShape) : e)));
+  }
+
   protected editPictures(change: (el: ImageElement) => ImageElement): void {
     const ids = new Set(this.selectedElements().filter((e) => e.type === `image` && !isLocked(e)).map((e) => e.id));
     if (ids.size === 0) return;
@@ -1316,6 +1324,11 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     this.iconName = iconSec.createDiv({ cls: `sketchdraw-slider-label` });
     // A button that turns the icon into strokes: it opens the warning first, and does nothing when the user cancels.
     this.panelButton(iconSec, `pen-line`, t(`Transformer en traits`), () => false, () => this.strokesFromIcons(() => undefined));
+
+    // A shape that was deformed with Ctrl: a button puts it back as it was (the same box, the usual outline).
+    const deformSec = this.section(props, `deform`);
+    this.sectionIcon(deformSec, `shapes`, t(`Forme déformée`));
+    this.panelButton(deformSec, `rotate-ccw`, t(`Rétablir la forme d'origine`), () => false, () => this.restoreShapes());
 
     // A picture: its file name, the crop mode (the handles cut the sides instead of stretching), the crop to undo and another file for the same picture.
     const imageSec = this.section(props, `image`);

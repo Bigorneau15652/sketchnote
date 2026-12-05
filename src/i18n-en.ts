@@ -1,6 +1,8 @@
 // English translations: the French text is the key. Every text passed to t() in the code must be listed here (a test checks it).
 // Variable values are written {0}, {1}... as in the French text.
 const PAIRS: [string, string][] = [
+  [`Forme déformée`, `Deformed shape`],
+  [`Rétablir la forme d'origine`, `Put the original shape back`],
   [`Sauvegarder - charger les palettes de couleur`, `Save - load colour palettes`],
   [`Libre : zones tracées à la main`, `Free: zones traced by hand`],
   [`Forme des nouvelles zones`, `Shape of the new zones`],

@@ -21,7 +21,7 @@ export interface DrawFunction {
   opens?: `icons` | `images` | `library` | `export` | `portrait` | `figure`;
 }
 
-const CONTENT: PanelSection[] = [`colour`, `fill`, `transparency`, `brush`, `width`, `dash`, `look`, `regularity`, `border`, `corners`, `bubbleform`, `festoonform`, `edges`, `taper`, `heads`, `text`, `warp`, `icon`, `image`, `effects`];
+const CONTENT: PanelSection[] = [`colour`, `fill`, `transparency`, `brush`, `width`, `dash`, `look`, `regularity`, `border`, `corners`, `bubbleform`, `festoonform`, `edges`, `taper`, `heads`, `text`, `warp`, `icon`, `image`, `deform`, `effects`];
 
 // Returns the functions in their usual order. The names and the explanations are translated when they are asked for. Each tool has its own button.
 export function drawFunctions(): DrawFunction[] {
@@ -31,7 +31,7 @@ export function drawFunctions(): DrawFunction[] {
     name,
     help: () => [what(), t(`Le menu règle les couleurs, le remplissage, le trait, la bordure et les coins.`)],
     tools: [id],
-    sections: [`colour`, `fill`, `transparency`, `width`, `dash`, `look`, `border`, `corners`],
+    sections: [`colour`, `fill`, `transparency`, `width`, `dash`, `look`, `border`, `corners`, `deform`],
   });
   return [
     {

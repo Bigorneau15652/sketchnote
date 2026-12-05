@@ -27,8 +27,8 @@ import { figureElement } from "./figure";
 import { dragFigureJoint, jointAt } from "./figure-edit";
 import type { JointId } from "./figure";
 import { normalizeAngle, resizeElement, resizeSide, rotateAbout, rotateBy, scaleAbout, translate } from "./transform";
-import { LineElement, MAX_FREEDRAW_POINTS } from "./elements";
-import { rectToQuad } from "./quad";
+import { MAX_FREEDRAW_POINTS } from "./elements";
+import { canDeform, pullCorner, pullVertex, vertexAt } from "./deform";
 import { isBubbleForm } from "./shape-forms";
 import { eraseFromPage, eraseTouches, withErase, withoutErase } from "./erase";
 import type { EraseShape } from "./erase-data";
@@ -43,6 +43,8 @@ type Gesture =
   | { kind: `pan`; pointerId: number; lastX: number; lastY: number }
   | { kind: `move`; pointerId: number; start: Point; startClient: Point; ids: Set<string>; hitId: string; box: Box; moved: boolean }
   | { kind: `resize`; pointerId: number; orig: SketchElement; corner: 0 | 1 | 2 | 3; moved: boolean }
+  // Ctrl and a vertex of a shape (or a corner of the box of an ellipse): only that vertex is pulled; the shape keeps its type and its handles.
+  | { kind: `deform`; pointerId: number; orig: SketchElement; vertex: number | null; corner: 0 | 1 | 2 | 3 | null; start: Point; moved: boolean }
   // The middle of a side dragged: the element is stretched or squashed along that side.
   | { kind: `resizeSide`; pointerId: number; orig: SketchElement; side: Side; moved: boolean }
   | { kind: `rotate`; pointerId: number; orig: SketchElement; center: Point; startAngle: number; moved: boolean }
@@ -1034,17 +1036,22 @@ export abstract class CanvasView<D> extends TextFileView {
     if (this.selected.size === 1 && !frozen) {
       const el = this.selectedElements()[0];
       const handle = el ? hitHandle(el, p, this.zoom, touch ? 18 : 10) : null;
+      // Ctrl (Cmd on a Mac) pulls a single vertex of a rectangle, a diamond or a triangle, or a corner of the box of an ellipse, instead of resizing.
+      if (el && (e.ctrlKey || e.metaKey) && canDeform(el)) {
+        const radius = (touch ? 18 : 10) / this.zoom;
+        const vertex = vertexAt(el, p, radius);
+        const corner = el.type === `ellipse` && handle && handle.kind === `resize` ? handle.corner : null;
+        if (vertex !== null || corner !== null) {
+          this.gesture = { kind: `deform`, pointerId: e.pointerId, orig: el, vertex, corner, start: p, moved: false };
+          return;
+        }
+      }
       if (el && handle) {
         if (handle.kind === `rotate`) {
           const center = centerOf(boxOf(el).box);
           this.gesture = { kind: `rotate`, pointerId: e.pointerId, orig: el, center, startAngle: this.angleTo(center, p), moved: false };
         } else if (handle.kind === `side`) {
           this.gesture = { kind: `resizeSide`, pointerId: e.pointerId, orig: el, side: handle.side, moved: false };
-        } else if (el.type === `rect` && (e.ctrlKey || e.metaKey) && rectToQuad(el)) {
-          // Ctrl and a corner of a plain rectangle: only that corner is pulled, so the shape stops being a rectangle (its angles change). The rectangle becomes a line of four
-          // corners, as a line is edited point by point; nothing changes until the pointer moves.
-          const quad = rectToQuad(el) as LineElement;
-          this.gesture = { kind: `point`, pointerId: e.pointerId, orig: quad, index: handle.corner, startClient: [e.clientX, e.clientY], moved: false };
         } else {
           this.gesture = { kind: `resize`, pointerId: e.pointerId, orig: el, corner: handle.corner, moved: false };
         }
@@ -1163,7 +1170,6 @@ export abstract class CanvasView<D> extends TextFileView {
   private dragPoint(g: Extract<Gesture, { kind: `point` | `midpoint` }>, p: Point, e: PointerEvent): void {
     if (!g.moved && Math.hypot(e.clientX - g.startClient[0], e.clientY - g.startClient[1]) < 3) return;
     g.moved = true;
-    if (g.kind === `point`) this.activePoint = { id: g.orig.id, index: g.index };
     if (g.kind === `midpoint`) {
       const el = g.orig;
       if (el.type !== `line` && el.type !== `arrow`) return;
@@ -1387,6 +1393,10 @@ export abstract class CanvasView<D> extends TextFileView {
     } else if (g.kind === `resize`) {
       g.moved = true;
       this.replaceElement(resizeElement(g.orig, g.corner, p, e.shiftKey, this.isCropping()));
+    } else if (g.kind === `deform`) {
+      if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) * this.zoom < 3) return;
+      g.moved = true;
+      if (canDeform(g.orig)) this.replaceElement(g.vertex !== null ? pullVertex(g.orig, g.vertex, p) : g.corner !== null ? pullCorner(g.orig, g.corner, g.start, p) : g.orig);
     } else if (g.kind === `resizeSide`) {
       g.moved = true;
       this.replaceElement(resizeSide(g.orig, g.side, p, e.shiftKey, this.isCropping()));
@@ -1515,7 +1525,7 @@ export abstract class CanvasView<D> extends TextFileView {
       this.finishCreation(g, base);
       return;
     }
-    if ((g.kind === `move` || g.kind === `resize` || g.kind === `resizeSide` || g.kind === `rotate` || g.kind === `blockResize` || g.kind === `blockRotate` || g.kind === `tail` || g.kind === `joint` || g.kind === `erase` || g.kind === `point` || g.kind === `midpoint`) && g.moved && base) {
+    if ((g.kind === `move` || g.kind === `resize` || g.kind === `deform` || g.kind === `resizeSide` || g.kind === `rotate` || g.kind === `blockResize` || g.kind === `blockRotate` || g.kind === `tail` || g.kind === `joint` || g.kind === `erase` || g.kind === `point` || g.kind === `midpoint`) && g.moved && base) {
       this.history.push(base);
       this.onElementsChanged();
       this.requestSave();

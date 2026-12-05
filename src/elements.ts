@@ -6,6 +6,7 @@ import { isClosedStroke, MAX_REGULARITY } from "./tidy";
 import { DEFAULT_WARP_AMOUNT, isWarpKind, MAX_WARP_AMOUNT, WarpKind } from "./text-warp";
 import { isSafePath } from "./svg-path";
 import { isShapeForm, readTail, ShapeForm, Tail } from "./shape-forms";
+import { readPoly } from "./shape-poly";
 import { EraseStroke, readErase } from "./erase-data";
 import { FIGURE_VB, FigureData, figureShapes, readFigure } from "./figure";
 import { PortraitData, portraitShapes, readPortrait } from "./portrait";
@@ -152,6 +153,8 @@ export interface RectElement extends BaseElement, Strokes, Fills {
   radius?: number;
   border?: Border;
   label?: ShapeLabel;
+  // The points of the outline when the shape was deformed with Ctrl, as parts of its box (see shape-poly.ts). Absent for a shape that has its usual outline.
+  poly?: Point[];
   // A special form in the box (a comic bubble or a festoon, see shape-forms.ts) instead of the rectangle. A bubble also has its tail, the point that it shows, as a part of the box
   // from its centre.
   form?: ShapeForm;
@@ -167,6 +170,8 @@ export interface EllipseElement extends BaseElement, Strokes, Fills {
   angle?: number;
   border?: Border;
   label?: ShapeLabel;
+  // The points of the outline when the shape was deformed with Ctrl, as parts of its box (see shape-poly.ts). Absent for a shape that has its usual outline.
+  poly?: Point[];
 }
 
 // An isosceles triangle in its box: the apex is in the middle of the top side, the base is the bottom side.
@@ -179,6 +184,8 @@ export interface TriangleElement extends BaseElement, Strokes, Fills {
   angle?: number;
   border?: Border;
   label?: ShapeLabel;
+  // The points of the outline when the shape was deformed with Ctrl, as parts of its box (see shape-poly.ts). Absent for a shape that has its usual outline.
+  poly?: Point[];
 }
 
 export interface DiamondElement extends BaseElement, Strokes, Fills {
@@ -190,6 +197,8 @@ export interface DiamondElement extends BaseElement, Strokes, Fills {
   angle?: number;
   border?: Border;
   label?: ShapeLabel;
+  // The points of the outline when the shape was deformed with Ctrl, as parts of its box (see shape-poly.ts). Absent for a shape that has its usual outline.
+  poly?: Point[];
 }
 
 // A frame on a page that shows a drawing kept in its own note. The path is the path of the drawing note in the vault, or null while the
@@ -659,6 +668,9 @@ function readElement(value: unknown): SketchElement | null {
   const label = readLabel(value.label);
   if (label === null) return null;
   const labelField = label ? { label } : {};
+  const poly = readPoly(value.poly);
+  if (poly === null) return null;
+  const polyField = poly ? { poly } : {};
   if (type === `rect` || type === `diamond` || type === `triangle`) {
     const { x, y, width, height } = value;
     // A rectangle can have a special form and, for a bubble, a tail.
@@ -669,11 +681,13 @@ function readElement(value: unknown): SketchElement | null {
       if (tail === null) return null;
       formFields = { form: value.form, ...(tail ? { tail } : {}) };
     } else if (value.tail !== undefined) return null;
-    return isCoord(x) && isCoord(y) && isSize(width) && isSize(height) ? { ...base, ...fill, ...turn, ...border, ...labelField, ...formFields, type, x, y, width, height } : null;
+    // A deformed outline goes with a plain shape only (a comic form has its own outline).
+    if (poly && formFields && `form` in formFields) return null;
+    return isCoord(x) && isCoord(y) && isSize(width) && isSize(height) ? { ...base, ...fill, ...turn, ...border, ...labelField, ...polyField, ...formFields, type, x, y, width, height } : null;
   }
   if (type === `ellipse`) {
     const { cx, cy, rx, ry } = value;
-    return isCoord(cx) && isCoord(cy) && isSize(rx) && isSize(ry) ? { ...base, ...fill, ...turn, ...border, ...labelField, type, cx, cy, rx, ry } : null;
+    return isCoord(cx) && isCoord(cy) && isSize(rx) && isSize(ry) ? { ...base, ...fill, ...turn, ...border, ...labelField, ...polyField, type, cx, cy, rx, ry } : null;
   }
   return null;
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.110.1
+
+English
+
+Deforming a shape with Ctrl, redone so that the shape stays a shape. Ctrl and a vertex pull that vertex alone, as in 0.110.0, but the rectangle, the diamond or the triangle stays what it is, with its usual handles, instead of becoming a broken line: its box is the box of its points. The handles around it stretch the whole shape (the outline keeps its place in the box, so the angles that were pulled are stretched with it), and Shift keeps its proportions. It works with a rectangle, a square, a diamond, a triangle and an ellipse; for an ellipse, Ctrl and a corner handle pull that corner of its box and the ellipse becomes an egg or leans. A rectangle with a text written in it can be deformed too (the text stays in the middle of the box). A shape with a comic form, rounded corners, a special border or erased parts is not deformed. A deformed shape can be turned, mirrored, filled and given a shadow like any shape, and a new button, Put the original shape back, gives it back its usual outline in the same box. The files of 0.110.0 that hold a rectangle turned into a line of four corners are still read; such a line is edited point by point as before.
+
+Français
+
+Déformer une forme avec Ctrl, refait pour que la forme reste une forme. Ctrl et un sommet tirent ce seul sommet, comme dans la 0.110.0, mais le rectangle, le losange ou le triangle reste ce qu'il est, avec ses poignées habituelles, au lieu de devenir une ligne brisée : sa boîte est la boîte de ses points. Les poignées autour de la forme étirent toute la forme (le contour garde sa place dans la boîte, donc les angles qui ont été tirés s'étirent avec elle), et Maj garde ses proportions. Cela marche avec un rectangle, un carré, un losange, un triangle et une ellipse ; pour une ellipse, Ctrl et une poignée d'angle tirent ce coin de sa boîte et l'ellipse devient un œuf ou se penche. Un rectangle avec un texte écrit dedans peut aussi être déformé (le texte reste au milieu de la boîte). Une forme avec une forme de bulle, des coins arrondis, une bordure spéciale ou des parties effacées n'est pas déformée. Une forme déformée se tourne, se retourne, se remplit et reçoit une ombre comme toute forme, et un nouveau bouton, Rétablir la forme d'origine, lui redonne son contour habituel dans la même boîte. Les fichiers de la 0.110.0 qui contiennent un rectangle changé en ligne de quatre coins sont toujours lus ; une telle ligne se modifie point par point comme avant.
+
 ## 0.110.0
 
 English
