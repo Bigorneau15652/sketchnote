@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.140.1
+
+English
+
+Imperfection of the 3D shapes. The faces of a solid are now filled cleanly whatever the imperfection of the stroke is: the white streaks that appeared between the faces (a cone or a cylinder with an imperfection of 1 or 2) are gone. The lines of a solid wobble less than those of a flat shape, so that the settings 0, 1 and 2 show a clear and gradual difference. The closed outline of a solid no longer takes the fill colour over its faces. The curved solids are made of finer bands.
+
+Français
+
+Imperfection des formes 3D. Les faces d'un solide sont maintenant remplies proprement quelle que soit l'imperfection du tracé : les traînées blanches qui apparaissaient entre les faces (un cône ou un cylindre avec une imperfection de 1 ou 2) ont disparu. Les traits d'un solide bougent moins que ceux d'une forme plate, de sorte que les réglages 0, 1 et 2 montrent une différence nette et progressive. Le contour fermé d'un solide ne prend plus la couleur de remplissage par-dessus ses faces. Les solides courbes sont faits de bandes plus fines.
+
 ## 0.140.0
 
 English

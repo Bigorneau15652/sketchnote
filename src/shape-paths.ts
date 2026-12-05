@@ -297,6 +297,7 @@ function brushPieces(el: FreedrawElement, pts: Point[]): { pieces: PathPiece[]; 
 // filled is filled with the colour of the line; the other closed shapes take the fill of the element, when it has one.
 // How much of the imperfection of the element a figure or a character takes.
 export const SOFT_ROUGHNESS = 0.3;
+export const SOLID_ROUGHNESS = 0.45;
 
 function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths {
   const data = iconData(el);
@@ -319,6 +320,12 @@ function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths
     // A light imperfection draws each line once, so that the line is clean (a double line is only for a strong imperfection).
     if (soft < 0.6) base.disableMultiStroke = true;
   }
+  // A solid has many faces that touch: its lines wobble half as much as a shape does, so that the settings are finer, and its faces are filled cleanly (a wobble would leave white gaps between them).
+  if (el.solid && typeof opts.roughness === `number`) {
+    const soft = opts.roughness * SOLID_ROUGHNESS;
+    base.roughness = soft;
+    if (soft < 0.6) base.disableMultiStroke = true;
+  }
   const seed = (opts.seed as number) ?? 1;
   const pieces: PathPiece[] = [];
   data.shapes.forEach((shape, i) => {
@@ -330,7 +337,7 @@ function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths
     } else if (shape.fill) {
       shapeOpts.fill = el.stroke;
       shapeOpts.fillStyle = `solid`;
-    } else if (el.fill !== undefined && shape.closed) {
+    } else if (el.fill !== undefined && shape.closed && !el.solid) {
       shapeOpts.fill = el.fill;
       shapeOpts.fillStyle = el.fillStyle === `grid` ? `cross-hatch` : el.fillStyle ?? `solid`;
     } else {
@@ -339,6 +346,7 @@ function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths
     }
     // The small filled dots of a figure or a character (the eyes) stay round: a wobble would turn them into stars.
     if ((el.figure || el.portrait) && shape.fill && !shape.stroke) shapeOpts.roughness = 0;
+    if (el.solid && shape.paint) shapeOpts.roughness = 0;
     // A shape with no line (a filled shape of a file) has only its fill.
     if (!shape.stroke) shapeOpts.stroke = `none`;
     let made: PathPiece[] = [];
