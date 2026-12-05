@@ -5,6 +5,7 @@ import { BUBBLE_FORMS, FESTOON_FORMS, formPath } from "./shape-forms";
 import { STAMP_IDS, stampShapes } from "./stamps";
 import { BOTTOM_IDS, bottomIconShapes, ITEM_IDS, itemIconShapes, TOP_IDS, topIconShapes } from "./figure-items";
 import { BUILD_IDS, buildIconShapes, FACE_IDS, faceIconShapes, LOOK_IDS, POSE_IDS, poseIconShapes } from "./figure";
+import { SOLID_KINDS, solidIconShapes } from "./solids";
 import type { IconShapeData } from "./elements";
 import { HAIR_COLORS, HAT_COLORS, PARTS, partIconShapes, SKIN_TONES } from "./portrait";
 
@@ -127,6 +128,7 @@ export function registerIcons(): void {
     const d = formPath(form, 12, 14, 76, 50, undefined, 0);
     addIcon(`sketchnote-form-${form}`, tag(`path`, { d, fill: `none`, stroke: `currentColor`, "stroke-width": 7, "stroke-linejoin": `round` }));
   }
+  for (const kind of SOLID_KINDS) addIcon(`sketchnote-solid-${kind}`, figureIcon(solidIconShapes(kind), 5));
   for (const [name, svg] of Object.entries(ICONS)) {
     if (name.startsWith(`sketchnote-head-`)) addIcon(name.replace(`sketchnote-head-`, `sketchnote-head-start-`), `<g transform=${Q}translate(100 0) scale(-1 1)${Q}>${svg}</g>`);
   }

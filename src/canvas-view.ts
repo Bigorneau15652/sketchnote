@@ -1013,6 +1013,11 @@ export abstract class CanvasView<D> extends TextFileView {
     this.updateCreation(this.gesture as Extract<Gesture, { kind: `create` }>, p, e);
   }
 
+  // The solid that a drag with the solid tool makes (a view that has the tool gives it), or null.
+  protected solidFromDrag(_start: Point, _end: Point, _mods: { shift: boolean; alt: boolean }, _style: ToolStyle, _id: string, _seed: number): SketchElement | null {
+    return null;
+  }
+
   // Builds the element of a creation gesture for the current pointer position and shows it.
   private updateCreation(g: Extract<Gesture, { kind: `create` }>, p: Point, e: { shiftKey: boolean; altKey: boolean }): void {
     const style = this.styleFor(g.tool);
@@ -1026,6 +1031,8 @@ export abstract class CanvasView<D> extends TextFileView {
       made = penElement(g.pen, style, id, seed, MAX_FREEDRAW_POINTS);
     } else if (g.tool === `figure`) {
       made = figureElement(style.figure, style.figureFace, style.figureBuild, style.figureLook, p, style.figureSize, { stroke: style.stroke, strokeWidth: style.strokeWidth, roughness: style.roughness, seed }, id);
+    } else if (g.tool === `solid`) {
+      made = this.solidFromDrag(g.start, p, { shift: e.shiftKey, alt: e.altKey }, style, id, seed);
     } else if (g.tool === `point`) {
       made = stampElement(style.stamp, p, style.stampSize, stampName(style.stamp), { stroke: style.stroke, strokeWidth: style.strokeWidth, roughness: style.roughness, seed }, id);
     } else {

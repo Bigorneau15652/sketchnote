@@ -10,6 +10,7 @@ import { readPoly } from "./shape-poly";
 import { EraseStroke, readErase } from "./erase-data";
 import { FIGURE_VB, FigureData, figureShapes, readFigure } from "./figure";
 import { PortraitData, portraitShapes, readPortrait } from "./portrait";
+import { DEFAULT_SOLID_COLOR, readSolid, SOLID_VB, SolidData, solidShapes } from "./solids";
 
 export type Point = [number, number];
 // How a fill is drawn: solid, with hatching lines, with dots or with a grid (crossed hatching).
@@ -271,6 +272,8 @@ export interface IconElement extends BaseElement, Strokes, Fills {
   figure?: FigureData;
   // For a portrait: its choices. The shapes are drawn from them.
   portrait?: PortraitData;
+  // For a solid (a cube, a sphere...): its kind and its lighting. The shapes are drawn from them and from the fill of the element.
+  solid?: SolidData;
 }
 
 // A shape of an icon that is kept in an element: the data of its path, whether it is filled, whether it has a line and whether it is closed.
@@ -624,8 +627,14 @@ function readElement(value: unknown): SketchElement | null {
     const lucide = value.icon === undefined ? undefined : typeof value.icon === `string` && /^[a-z0-9][a-z0-9-]{0,80}$/.test(value.icon) ? value.icon : null;
     if (lucide === null) return null;
     if (value.name !== undefined && (typeof value.name !== `string` || value.name.length > 120 || /[\u0000-\u001f]/.test(value.name))) return null;
-    let customFields: { vb?: [number, number, number, number]; shapes?: IconShapeData[]; figure?: FigureData; portrait?: PortraitData } = {};
-    if (value.portrait !== undefined) {
+    let customFields: { vb?: [number, number, number, number]; shapes?: IconShapeData[]; figure?: FigureData; portrait?: PortraitData; solid?: SolidData } = {};
+    if (value.solid !== undefined) {
+      // A solid keeps its kind and its lighting: its shapes are drawn again from them and from its fill.
+      const solid = readSolid(value.solid);
+      if (solid === null) return null;
+      const color = fill.fill !== undefined && isSafeColor(fill.fill) ? fill.fill : DEFAULT_SOLID_COLOR;
+      customFields = { vb: [...SOLID_VB], shapes: solidShapes(solid, color), solid };
+    } else if (value.portrait !== undefined) {
       // A portrait keeps its choices: its shapes are drawn again from them.
       const portrait = readPortrait(value.portrait);
       if (portrait === null) return null;
