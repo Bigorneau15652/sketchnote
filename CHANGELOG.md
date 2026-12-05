@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.110.0
+
+English
+
+Pulling a single corner of a rectangle. With a rectangle or a square selected, Ctrl (Cmd on a Mac) and a corner handle pull that corner alone: the shape stops being a rectangle and its angles are no longer right angles. The rectangle becomes a closed line of four corners, which keeps its stroke, its fill, its shadow, its groups and its zone and whose corners are then edited one by one like the points of any line. Nothing changes until the pointer moves, and Undo gives the rectangle back. Without Ctrl a corner handle still resizes the rectangle as before (Shift keeps the proportions). A rectangle that holds a text, a comic form, rounded corners, a special border or erased parts is not turned into a line: its corner handles keep resizing it.
+
+Français
+
+Tirer un seul coin d'un rectangle. Avec un rectangle ou un carré sélectionné, Ctrl (Cmd sur Mac) et une poignée d'angle tirent ce seul coin : la forme n'est plus un rectangle et ses angles ne sont plus droits. Le rectangle devient une ligne fermée de quatre coins, qui garde son trait, son remplissage, son ombre, ses groupes et sa zone et dont les coins se modifient ensuite un par un comme les points de toute ligne. Rien ne change tant que le pointeur ne bouge pas, et Annuler redonne le rectangle. Sans Ctrl, une poignée d'angle redimensionne toujours le rectangle comme avant (Maj garde les proportions). Un rectangle qui contient un texte, une forme de bulle, des coins arrondis, une bordure spéciale ou des parties effacées n'est pas transformé en ligne : ses poignées d'angle continuent de le redimensionner.
+
 ## 0.90.0
 
 English
