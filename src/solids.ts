@@ -122,7 +122,7 @@ function ring(count: number, radius: number, y: number): V3[] {
   return Array.from({ length: count }, (_, i) => [radius * Math.cos((2 * Math.PI * i) / count), y, radius * Math.sin((2 * Math.PI * i) / count)] as V3);
 }
 
-const SEGMENTS = 28;
+const SEGMENTS = 40;
 
 function meshOf(data: SolidData): Mesh | null {
   const dd = depthOf(data);
