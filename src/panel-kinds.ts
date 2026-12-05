@@ -5,7 +5,7 @@ import { isBubbleForm } from "./shape-forms";
 import type { SketchElement } from "./elements";
 import { isClosedStroke } from "./tidy";
 
-export type PanelSection = `colour` | `fill` | `width` | `dash` | `look` | `border` | `corners` | `edges` | `taper` | `regularity` | `brush` | `warp` | `icon` | `image` | `heads` | `text` | `effects` | `organise` | `display` | `bubbleform` | `festoonform` | `eraser` | `stamp` | `transparency` | `shortcuts` | `figure` | `figuresize`;
+export type PanelSection = `colour` | `fill` | `width` | `dash` | `look` | `border` | `corners` | `edges` | `taper` | `regularity` | `brush` | `warp` | `icon` | `image` | `heads` | `text` | `effects` | `organise` | `display` | `bubbleform` | `festoonform` | `eraser` | `stamp` | `transparency` | `shortcuts` | `figure` | `figuresize` | `deform`;
 
 // Returns the kinds of element the panel is about: the types of the selected elements, or the kind that the active tool is going to make when nothing is selected. A line
 // about to be drawn is `new-line`: its heads are not offered (a line becomes an arrow once a head is chosen, after it is drawn). The tools that do not make an element
@@ -36,7 +36,9 @@ function kindsOf(elements: SketchElement[]): Set<string> {
       const labelled = (e.type === `rect` || e.type === `ellipse` || e.type === `diamond` || e.type === `triangle` || e.type === `line` || e.type === `arrow`) && e.label;
       // A line that comes back to its start is a closed shape: it can have a fill.
       const closed = e.type === `line` && isClosedLine(e.points) ? [`line-closed`] : [];
-      return labelled ? [e.type, `text`, ...closed] : [e.type, ...closed];
+      // A shape that was deformed with Ctrl can be put back as it was.
+      const deformed = (e.type === `rect` || e.type === `ellipse` || e.type === `diamond` || e.type === `triangle`) && e.poly !== undefined ? [`deformed`] : [];
+      return labelled ? [e.type, `text`, ...closed, ...deformed] : [e.type, ...closed, ...deformed];
     }),
   );
 }
@@ -98,6 +100,8 @@ export function sectionShown(section: PanelSection, kinds: Set<string>): boolean
     case `image`:
       return kinds.has(`image`);
     // What acts on the selection and the display do not depend on the kind of element: the function that shows them decides.
+    case `deform`:
+      return kinds.has(`deformed`);
     case `organise`:
     case `display`:
     case `shortcuts`:

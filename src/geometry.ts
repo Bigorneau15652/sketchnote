@@ -3,6 +3,7 @@ import { drawnPoints } from "./curves";
 import { hasPoints, isClosedLine, isShape, isStroked } from "./elements";
 import { isClosedStroke } from "./tidy";
 import { DEFAULT_TAIL, isBubbleForm, MAX_TAIL, Tail } from "./shape-forms";
+import { absolutePoints } from "./shape-poly";
 import type { Point, SketchElement } from "./elements";
 
 export interface Box {
@@ -174,6 +175,13 @@ export function hitElement(el: SketchElement, p: Point, tolerance: number): bool
   const lx = q[0] - c[0];
   const ly = q[1] - c[1];
   const filled = isShape(el) && el.fill !== undefined;
+  // A shape that was deformed is touched on its outline, and inside when it has a fill (the point is brought back to the frame of the shape before its mirror).
+  if ((el.type === `rect` || el.type === `diamond` || el.type === `triangle` || el.type === `ellipse`) && el.poly !== undefined) {
+    const local: Point = [el.flipX === true ? 2 * c[0] - q[0] : q[0], el.flipY === true ? 2 * c[1] - q[1] : q[1]];
+    const pts = absolutePoints(el.poly, box);
+    for (let i = 0; i < pts.length; i++) if (distToSegment(local, pts[i], pts[(i + 1) % pts.length]) <= reach) return true;
+    return filled && insidePolygon(local, pts);
+  }
   if (el.type === `rect` || el.type === `drawing` || el.type === `text` || el.type === `icon` || el.type === `image`) {
     const dx = Math.abs(lx) - box.w / 2;
     const dy = Math.abs(ly) - box.h / 2;

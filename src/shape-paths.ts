@@ -9,6 +9,7 @@ import { arrowHeadShapes, HeadShape } from "./linear";
 import { brushMake as makeBrush, paramsFromFields, paramsOf } from "./brushes";
 import { formPath } from "./shape-forms";
 import { isClosedStroke, tidyStroke } from "./tidy";
+import { absolutePoints } from "./shape-poly";
 
 // One path to draw: its data, its line colour and width and its fill colour (`none` for no fill).
 export interface PathPiece {
@@ -160,6 +161,17 @@ function roundedRectPath(x: number, y: number, w: number, h: number, radius: num
 
 // Returns the drawable of a shape grown (or shrunk) by a distance on every side, or null when nothing is left of it.
 function grownShape(el: RectElement | EllipseElement | DiamondElement | TriangleElement, grow: number, opts: Record<string, unknown>): ReturnType<RoughGenerator[`rectangle`]> | null {
+  // A shape that was deformed: its outline is its points, grown or shrunk about their middle for the other lines of a border.
+  if (el.poly !== undefined) {
+    const box = el.type === `ellipse` ? { x: el.cx - el.rx, y: el.cy - el.ry, w: 2 * el.rx, h: 2 * el.ry } : { x: el.x, y: el.y, w: el.width, h: el.height };
+    const pts = absolutePoints(el.poly, box);
+    if (grow === 0) return generator.polygon(pts, opts);
+    const mid: Point = [box.x + box.w / 2, box.y + box.h / 2];
+    const radius = pts.reduce((sum, p) => sum + Math.hypot(p[0] - mid[0], p[1] - mid[1]), 0) / pts.length;
+    const k = radius > 0 ? (radius + grow) / radius : 0;
+    if (k <= 0.05) return null;
+    return generator.polygon(pts.map((p): Point => [mid[0] + (p[0] - mid[0]) * k, mid[1] + (p[1] - mid[1]) * k]), opts);
+  }
   if (el.type === `rect`) {
     const [x, y, w, h] = [el.x - grow, el.y - grow, el.width + 2 * grow, el.height + 2 * grow];
     if (w < 2 || h < 2) return null;
