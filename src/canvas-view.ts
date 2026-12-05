@@ -577,9 +577,14 @@ export abstract class CanvasView<D> extends TextFileView {
   // Chooses the active tool.
   protected setTool(tool: Tool): void {
     if (this.multi) this.finishMulti();
+    // The last tool that makes something is remembered, so that a command can bring it back after Escape.
+    if (tool !== `select` && tool !== `hand`) this.lastDrawTool = tool;
     this.tool = tool;
     this.updateBar();
   }
+
+  // The last tool that makes something (a shape, a line, the pen, the text...) that was used, or null.
+  protected lastDrawTool: Tool | null = null;
 
   // ---------------------------------------------------------------------------------------------------------------- drawing
 
@@ -869,9 +874,15 @@ export abstract class CanvasView<D> extends TextFileView {
     else if (key === `escape`) {
       // Escape with nothing to end (no tool, no selection, no group) lets the view leave what it is in (the page leaves the zone that is being drawn).
       const idle = this.selected.size === 0 && this.tool === `select` && this.gesture === null && this.editingGroup === null;
+      // Escape always goes back to the tool that selects. When it leaves a tool the selection stays (the shape that was just drawn can be deformed or moved at once, and the tool is
+      // brought back by the command that reuses the last tool); with the selecting tool already there it lets go of the selection, and a last time it leaves the zone.
+      const leavesTool = this.tool !== `select`;
+      if (this.tool !== `select` && this.tool !== `hand`) this.lastDrawTool = this.tool;
       this.cancelGesture();
-      this.selected.clear();
-      this.editingGroup = null;
+      if (!leavesTool) {
+        this.selected.clear();
+        this.editingGroup = null;
+      }
       this.tool = `select`;
       this.renderUi();
       this.updateBar();
