@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.160.0
+
+English
+
+Light pad. The light of the 3D shapes and of the 3D writing is now set with a small square in the bottom menu, with a star inside: moving the star to the left, right, top or bottom, or anywhere around, makes the light come from that side, over the full 360 degrees (Shift moves it in steps of 15 degrees). It replaces the two angle fields (the light of the solids and the light of the relief of the texts). When several shapes or texts are selected, moving the star gives exactly the same light to all of them; selecting a single shape afterwards lets you change its light alone.
+
+Français
+
+Carré d'éclairage. La lumière des formes 3D et de l'écriture 3D se règle maintenant avec un petit carré du menu du bas contenant une étoile : en déplaçant l'étoile vers la gauche, la droite, le haut, le bas ou n'importe où autour, la lumière vient de ce côté, sur les 360 degrés (Maj déplace par pas de 15 degrés). Il remplace les deux champs d'angle (la lumière des solides et la lumière du relief des textes). Quand plusieurs formes ou textes sont sélectionnés, déplacer l'étoile donne exactement la même lumière à tous ; en ne sélectionnant ensuite qu'une seule forme, on peut changer sa lumière seule.
+
 ## 0.150.0
 
 English
