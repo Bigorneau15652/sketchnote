@@ -299,7 +299,7 @@ function brushPieces(el: FreedrawElement, pts: Point[]): { pieces: PathPiece[]; 
 export const SOFT_ROUGHNESS = 0.3;
 export const SOLID_ROUGHNESS = 0.45;
 export const SOLID_FACE_ROUGHNESS = 0.2;
-export const SOLID_FACE_EDGE = 1.6;
+export const SOLID_FACE_EDGE = 2.2;
 
 function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths {
   const data = iconData(el);
