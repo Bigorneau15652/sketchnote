@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.140.2
+
+English
+
+Imperfection and pyramid of the 3D shapes. The imperfection of the stroke now changes the fill of the faces gradually: at 0 the faces are perfectly joined, at 1 there is almost no white between them and the white streaks grow with the setting (each face has a thin edge of its own colour that covers the small gaps). The pyramid of the 3D shapes now stands on a triangle: three sides and the base, instead of four sides and the base.
+
+Français
+
+Imperfection et pyramide des formes 3D. L'imperfection du tracé modifie de nouveau le remplissage des faces de façon progressive : à 0 les faces sont parfaitement jointes, à 1 il reste presque pas de blanc entre elles et les traînées blanches augmentent avec le réglage (chaque face a un fin bord de sa propre couleur qui recouvre les petits écarts). La pyramide des formes 3D repose maintenant sur un triangle : trois faces de côté et le dessous, au lieu de quatre faces de côté et le dessous.
+
 ## 0.140.1
 
 English

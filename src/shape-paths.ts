@@ -298,6 +298,8 @@ function brushPieces(el: FreedrawElement, pts: Point[]): { pieces: PathPiece[]; 
 // How much of the imperfection of the element a figure or a character takes.
 export const SOFT_ROUGHNESS = 0.3;
 export const SOLID_ROUGHNESS = 0.45;
+export const SOLID_FACE_ROUGHNESS = 0.2;
+export const SOLID_FACE_EDGE = 1.6;
 
 function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths {
   const data = iconData(el);
@@ -346,16 +348,22 @@ function iconPaths(el: IconElement, opts: Record<string, unknown>): ElementPaths
     }
     // The small filled dots of a figure or a character (the eyes) stay round: a wobble would turn them into stars.
     if ((el.figure || el.portrait) && shape.fill && !shape.stroke) shapeOpts.roughness = 0;
-    if (el.solid && shape.paint) shapeOpts.roughness = 0;
+    // The faces of a solid wobble a little and have a thin edge of their own colour that covers the gaps between them: at a low imperfection no gap shows, and the gaps grow with the setting.
+    if (el.solid && shape.paint) {
+      shapeOpts.roughness = typeof opts.roughness === `number` ? opts.roughness * SOLID_FACE_ROUGHNESS : 0;
+      shapeOpts.disableMultiStroke = true;
+      shapeOpts.stroke = shape.paint;
+      shapeOpts.strokeWidth = SOLID_FACE_EDGE;
+    }
     // A shape with no line (a filled shape of a file) has only its fill.
-    if (!shape.stroke) shapeOpts.stroke = `none`;
+    if (!shape.stroke && !(el.solid && shape.paint)) shapeOpts.stroke = `none`;
     let made: PathPiece[] = [];
     try {
       made = piecesOf(generator.path(shape.d, shapeOpts), el.fillOpacity, `solid`);
     } catch {
       made = [];
     }
-    pieces.push(...(shape.stroke ? made : made.filter((p) => p.outline !== true)));
+    pieces.push(...(shape.stroke || (el.solid && shape.paint) ? made : made.filter((p) => p.outline !== true)));
   });
   const place = `translate(${r2(el.x)} ${r2(el.y)}) scale(${Math.round(sx * 10000) / 10000} ${Math.round(sy * 10000) / 10000}) translate(${-vx} ${-vy})`;
   return { pieces, transform: turned, inner: place };
