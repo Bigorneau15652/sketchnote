@@ -11,7 +11,7 @@ import { withSolid } from "./solids";
 import { BubbleForm, FestoonForm, isBubbleForm, isFestoonForm } from "./shape-forms";
 import { MAX_REGULARITY } from "./tidy";
 import { cleanWarpAmount, DEFAULT_WARP_AMOUNT, isWarpKind, WarpKind } from "./text-warp";
-import { cleanRelief, cleanReliefLight, cleanReliefTone, DEFAULT_RELIEF_LIGHT } from "./text-relief";
+import { cleanRelief, cleanReliefLight, cleanReliefReach, cleanReliefTone, DEFAULT_RELIEF_LIGHT, DEFAULT_RELIEF_REACH } from "./text-relief";
 
 export interface ToolStyle {
   stroke: string;
@@ -63,6 +63,7 @@ export interface ToolStyle {
   // The relief (3D) of a text: its thickness in pixels (0 for none), where the light comes from and how the colour of the sides is moved from its automatic shade.
   relief: number;
   reliefLight: number;
+  reliefReach: number;
   reliefTone: number;
   // How much lines and arrows are tapered, from 0 (constant width) to 1.
   taper: number;
@@ -97,7 +98,7 @@ export const MAX_WIDTH = 24;
 export const TEXT_SIZES = { small: 20, medium: 32, large: 52, huge: 84 };
 
 // The effects of an element that has none: opaque, no shadow, no reflection, a continuous line, a simple border and square corners.
-const PLAIN_EFFECTS = { transparency: 0, opacity: 1, shadow: false, shadowDistance: DEFAULT_SHADOW.distance, shadowBlur: DEFAULT_SHADOW.blur, shadowOpacity: DEFAULT_SHADOW.opacity, shadowColor: DEFAULT_SHADOW.color, reflection: false, reflectionDepth: DEFAULT_REFLECT_DEPTH, reflectionFade: DEFAULT_REFLECT_FADE, reflectionGap: DEFAULT_REFLECT_GAP, taper: 0, warp: `none` as WarpKind | `none`, warpAmount: DEFAULT_WARP_AMOUNT, vertical: false, relief: 0, reliefLight: DEFAULT_RELIEF_LIGHT, reliefTone: 0, lineStyle: `solid` as LineStyle, border: `simple` as BorderKind, radius: 0, bubbleForm: `oval` as BubbleForm, festoonForm: `ribbon` as FestoonForm, eraseShape: `soft` as EraseShape, eraseSize: DEFAULT_ERASE_SIZE, eraseDensity: 1, stamp: `disc` as StampId, stampSize: DEFAULT_STAMP_SIZE, figure: DEFAULT_POSE, figureSize: DEFAULT_FIGURE_SIZE, figureFace: DEFAULT_FACE, figureBuild: DEFAULT_BUILD, figureLook: DEFAULT_LOOK };
+const PLAIN_EFFECTS = { transparency: 0, opacity: 1, shadow: false, shadowDistance: DEFAULT_SHADOW.distance, shadowBlur: DEFAULT_SHADOW.blur, shadowOpacity: DEFAULT_SHADOW.opacity, shadowColor: DEFAULT_SHADOW.color, reflection: false, reflectionDepth: DEFAULT_REFLECT_DEPTH, reflectionFade: DEFAULT_REFLECT_FADE, reflectionGap: DEFAULT_REFLECT_GAP, taper: 0, warp: `none` as WarpKind | `none`, warpAmount: DEFAULT_WARP_AMOUNT, vertical: false, relief: 0, reliefLight: DEFAULT_RELIEF_LIGHT, reliefReach: DEFAULT_RELIEF_REACH, reliefTone: 0, lineStyle: `solid` as LineStyle, border: `simple` as BorderKind, radius: 0, bubbleForm: `oval` as BubbleForm, festoonForm: `ribbon` as FestoonForm, eraseShape: `soft` as EraseShape, eraseSize: DEFAULT_ERASE_SIZE, eraseDensity: 1, stamp: `disc` as StampId, stampSize: DEFAULT_STAMP_SIZE, figure: DEFAULT_POSE, figureSize: DEFAULT_FIGURE_SIZE, figureFace: DEFAULT_FACE, figureBuild: DEFAULT_BUILD, figureLook: DEFAULT_LOOK };
 
 // Returns the settings of a brush in the names of the style: the usual ones of the brush, replaced by those that are given.
 export function brushStyle(brush: BrushKind, stored: Partial<Record<`flow` | `hardness` | `spacing` | `form` | `rotation` | `grain` | `dynamics`, number>>): Pick<ToolStyle, `flow` | `hardness` | `spacing` | `form` | `brushAngle` | `grain` | `dynamics`> {
@@ -134,6 +135,7 @@ export function cleanPatch(patch: StylePatch): StylePatch {
   if (typeof patch.vertical === `boolean`) out.vertical = patch.vertical;
   if (typeof patch.relief === `number` && Number.isFinite(patch.relief)) out.relief = cleanRelief(patch.relief);
   if (typeof patch.reliefLight === `number` && Number.isFinite(patch.reliefLight)) out.reliefLight = cleanReliefLight(patch.reliefLight);
+  if (typeof patch.reliefReach === `number` && Number.isFinite(patch.reliefReach)) out.reliefReach = cleanReliefReach(patch.reliefReach);
   if (typeof patch.reliefTone === `number` && Number.isFinite(patch.reliefTone)) out.reliefTone = cleanReliefTone(patch.reliefTone);
   if (typeof patch.regularity === `number` && Number.isFinite(patch.regularity)) out.regularity = Math.min(MAX_REGULARITY, Math.max(0, Math.round(patch.regularity * 10) / 10));
   if (typeof patch.roughness === `number` && Number.isFinite(patch.roughness)) out.roughness = Math.min(MAX_ROUGHNESS, Math.max(0, Math.round(patch.roughness * 10) / 10));
@@ -365,14 +367,15 @@ function applyTextStyle(el: Extract<SketchElement, { type: `text` }>, p: StylePa
     next = (kind === undefined ? rest : { ...rest, warp: kind, ...(amount !== DEFAULT_WARP_AMOUNT ? { warpAmount: amount } : {}) }) as typeof next;
   }
   // The relief: its thickness (0 takes it away with its light and its tone); the light and the tone only count with a relief, and the usual ones are not kept.
-  if (p.relief !== undefined || p.reliefLight !== undefined || p.reliefTone !== undefined) {
-    const current = next as { relief?: number; reliefLight?: number; reliefTone?: number };
+  if (p.relief !== undefined || p.reliefLight !== undefined || p.reliefReach !== undefined || p.reliefTone !== undefined) {
+    const current = next as { relief?: number; reliefLight?: number; reliefReach?: number; reliefTone?: number };
     const thickness = p.relief ?? current.relief ?? 0;
     const light = p.reliefLight ?? current.reliefLight ?? DEFAULT_RELIEF_LIGHT;
+    const reach = p.reliefReach ?? current.reliefReach ?? DEFAULT_RELIEF_REACH;
     const tone = p.reliefTone ?? current.reliefTone ?? 0;
-    const { relief: _r, reliefLight: _l, reliefTone: _t, ...rest } = next as typeof next & { relief?: number; reliefLight?: number; reliefTone?: number };
-    void [_r, _l, _t];
-    next = (thickness <= 0 ? rest : { ...rest, relief: thickness, ...(light !== DEFAULT_RELIEF_LIGHT ? { reliefLight: light } : {}), ...(tone !== 0 ? { reliefTone: tone } : {}) }) as typeof next;
+    const { relief: _r, reliefLight: _l, reliefReach: _a, reliefTone: _t, ...rest } = next as typeof next & { relief?: number; reliefLight?: number; reliefReach?: number; reliefTone?: number };
+    void [_r, _l, _a, _t];
+    next = (thickness <= 0 ? rest : { ...rest, relief: thickness, ...(light !== DEFAULT_RELIEF_LIGHT ? { reliefLight: light } : {}), ...(reach !== DEFAULT_RELIEF_REACH ? { reliefReach: reach } : {}), ...(tone !== 0 ? { reliefTone: tone } : {}) }) as typeof next;
   }
   if (p.vertical !== undefined) {
     const { vertical: _v, ...rest } = next;
@@ -389,7 +392,7 @@ export function applyStyleToIds(elements: SketchElement[], ids: Set<string>, pat
 
 // Returns the style an element currently has, or null for a drawing frame. A line has no fill.
 export function styleOf(el: SketchElement): ToolStyle | null {
-  if (el.type === `text`) return { ...defaultStyle(el.stroke), transparency: 1 - (el.opacity ?? 1), font: el.font, fontSize: el.size, align: el.align ?? `left`, warp: el.warp ?? `none`, warpAmount: el.warpAmount ?? DEFAULT_WARP_AMOUNT, vertical: el.vertical === true, relief: el.relief ?? 0, reliefLight: el.reliefLight ?? DEFAULT_RELIEF_LIGHT, reliefTone: el.reliefTone ?? 0, ...effectsOfElement(el) };
+  if (el.type === `text`) return { ...defaultStyle(el.stroke), transparency: 1 - (el.opacity ?? 1), font: el.font, fontSize: el.size, align: el.align ?? `left`, warp: el.warp ?? `none`, warpAmount: el.warpAmount ?? DEFAULT_WARP_AMOUNT, vertical: el.vertical === true, relief: el.relief ?? 0, reliefLight: el.reliefLight ?? DEFAULT_RELIEF_LIGHT, reliefReach: el.reliefReach ?? DEFAULT_RELIEF_REACH, reliefTone: el.reliefTone ?? 0, ...effectsOfElement(el) };
   if (!isStroked(el)) return null;
   const fill = canFill(el) && el.fill !== undefined ? el.fill : null;
   const fillStyle: FillStyle = canFill(el) && el.fillStyle ? el.fillStyle : `solid`;
@@ -398,7 +401,7 @@ export function styleOf(el: SketchElement): ToolStyle | null {
   const rounded = linear && el.rounded === true;
   const startHead: Head = el.type === `arrow` ? headOf(el, `start`) : `none`;
   const endHead: Head = el.type === `arrow` ? headOf(el, `end`) : `none`;
-  return { transparency: isShape(el) ? 1 - fillOpacity : 1 - (el.opacity ?? 1), stroke: el.stroke, fill, fillStyle, fillOpacity, strokeWidth: el.strokeWidth, roughness: el.roughness ?? 0, regularity: el.type === `freedraw` ? el.regularity ?? 0 : 0, warp: `none`, warpAmount: DEFAULT_WARP_AMOUNT, vertical: false, relief: 0, reliefLight: DEFAULT_RELIEF_LIGHT, reliefTone: 0, brush: el.type === `freedraw` ? el.brush ?? `round` : `round`, ...(el.type === `freedraw` ? brushStyle(el.brush ?? `round`, paramsFromFields(el)) : brushStyle(`round`, {})), rounded, startHead, endHead, taper: el.type === `line` || el.type === `arrow` ? el.taper ?? 0 : 0, font: labelOf(el) ? labelOf(el)?.font ?? DEFAULT_FONT : DEFAULT_FONT, fontSize: labelOf(el)?.size ?? TEXT_SIZES.medium, align: labelOf(el) ? labelOf(el)?.align ?? `center` : `left`, ...effectsOfElement(el), lineStyle: el.type === `freedraw` ? `solid` : el.lineStyle ?? `solid`, border: el.type === `image` ? (el.frame === true ? el.border ?? `simple` : `none`) : isShape(el) ? el.border ?? `simple` : `simple`, radius: el.type === `rect` || el.type === `image` ? el.radius ?? 0 : 0, bubbleForm: el.type === `rect` && isBubbleForm(el.form) ? el.form : `oval`, festoonForm: el.type === `rect` && isFestoonForm(el.form) ? el.form : `ribbon`, eraseShape: `soft`, eraseSize: DEFAULT_ERASE_SIZE, eraseDensity: 1, stamp: `disc`, stampSize: DEFAULT_STAMP_SIZE, figure: DEFAULT_POSE, figureSize: DEFAULT_FIGURE_SIZE, figureFace: el.type === `icon` && el.figure ? el.figure.face : DEFAULT_FACE, figureBuild: el.type === `icon` && el.figure ? el.figure.build : DEFAULT_BUILD, figureLook: el.type === `icon` && el.figure ? el.figure.look : DEFAULT_LOOK };
+  return { transparency: isShape(el) ? 1 - fillOpacity : 1 - (el.opacity ?? 1), stroke: el.stroke, fill, fillStyle, fillOpacity, strokeWidth: el.strokeWidth, roughness: el.roughness ?? 0, regularity: el.type === `freedraw` ? el.regularity ?? 0 : 0, warp: `none`, warpAmount: DEFAULT_WARP_AMOUNT, vertical: false, relief: 0, reliefLight: DEFAULT_RELIEF_LIGHT, reliefReach: DEFAULT_RELIEF_REACH, reliefTone: 0, brush: el.type === `freedraw` ? el.brush ?? `round` : `round`, ...(el.type === `freedraw` ? brushStyle(el.brush ?? `round`, paramsFromFields(el)) : brushStyle(`round`, {})), rounded, startHead, endHead, taper: el.type === `line` || el.type === `arrow` ? el.taper ?? 0 : 0, font: labelOf(el) ? labelOf(el)?.font ?? DEFAULT_FONT : DEFAULT_FONT, fontSize: labelOf(el)?.size ?? TEXT_SIZES.medium, align: labelOf(el) ? labelOf(el)?.align ?? `center` : `left`, ...effectsOfElement(el), lineStyle: el.type === `freedraw` ? `solid` : el.lineStyle ?? `solid`, border: el.type === `image` ? (el.frame === true ? el.border ?? `simple` : `none`) : isShape(el) ? el.border ?? `simple` : `simple`, radius: el.type === `rect` || el.type === `image` ? el.radius ?? 0 : 0, bubbleForm: el.type === `rect` && isBubbleForm(el.form) ? el.form : `oval`, festoonForm: el.type === `rect` && isFestoonForm(el.form) ? el.form : `ribbon`, eraseShape: `soft`, eraseSize: DEFAULT_ERASE_SIZE, eraseDensity: 1, stamp: `disc`, stampSize: DEFAULT_STAMP_SIZE, figure: DEFAULT_POSE, figureSize: DEFAULT_FIGURE_SIZE, figureFace: el.type === `icon` && el.figure ? el.figure.face : DEFAULT_FACE, figureBuild: el.type === `icon` && el.figure ? el.figure.build : DEFAULT_BUILD, figureLook: el.type === `icon` && el.figure ? el.figure.look : DEFAULT_LOOK };
 }
 
 // Returns the text written in a shape or in the middle of a line, or undefined.

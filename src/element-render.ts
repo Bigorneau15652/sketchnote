@@ -1,7 +1,7 @@
 // Draws the elements of a page or of a drawing into an SVG group. Built with the DOM only: nothing is ever parsed from text.
 // A hand drawn or clean line comes from shape-paths; a frame of a drawing shows the drawing it points to, fitted to its width.
 import { DEFAULT_WARP_AMOUNT, glyphTransform, layoutWarp } from "./text-warp";
-import { DEFAULT_RELIEF_LIGHT, reliefLayers, sideColor } from "./text-relief";
+import { DEFAULT_RELIEF_LIGHT, DEFAULT_RELIEF_REACH, reliefLayers, sideColor } from "./text-relief";
 import { ArrowElement, DrawingElement, ImageElement, isStroked, LineElement, SketchElement, TextElement } from "./elements";
 import { imageUrl } from "./image-registry";
 import { outlineExtent } from "./extent";
@@ -157,7 +157,7 @@ function drawLabel(el: LabeledShape, parent: Element, ink: string): void {
 function drawText(el: TextElement, parent: Element): void {
   if (el.relief !== undefined && el.relief > 0) {
     const side = sideColor(el.stroke, el.reliefTone ?? 0);
-    for (const [dx, dy] of reliefLayers(el.relief, el.reliefLight ?? DEFAULT_RELIEF_LIGHT)) drawTextOnce(el, svgEl(`g`, { transform: `translate(${dx} ${dy})`, class: `sketchnote-text-relief` }, parent), side, `sketchnote-text-depth`);
+    for (const [dx, dy] of reliefLayers(el.relief, el.reliefLight ?? DEFAULT_RELIEF_LIGHT, el.reliefReach ?? DEFAULT_RELIEF_REACH)) drawTextOnce(el, svgEl(`g`, { transform: `translate(${dx} ${dy})`, class: `sketchnote-text-relief` }, parent), side, `sketchnote-text-depth`);
   }
   drawTextOnce(el, parent, el.stroke, `sketchnote-text`);
 }

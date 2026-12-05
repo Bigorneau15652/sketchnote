@@ -1,5 +1,5 @@
 // Pure geometry of the elements: boxes, rotation, hit tests and the position of the handles of a selected element.
-import { DEFAULT_RELIEF_LIGHT, reliefVector } from "./text-relief";
+import { DEFAULT_RELIEF_LIGHT, DEFAULT_RELIEF_REACH, reliefVector } from "./text-relief";
 import { drawnPoints } from "./curves";
 import { hasPoints, isClosedLine, isShape, isStroked } from "./elements";
 import { isClosedStroke } from "./tidy";
@@ -67,7 +67,7 @@ export function elementBounds(el: SketchElement): Box {
   const bounds = boundsWithoutTail(el);
   // The relief of a text goes out of its box, away from the light.
   if (el.type === `text` && el.relief !== undefined && el.relief > 0) {
-    const [dx, dy] = reliefVector(el.relief, el.reliefLight ?? DEFAULT_RELIEF_LIGHT);
+    const [dx, dy] = reliefVector(el.relief, el.reliefLight ?? DEFAULT_RELIEF_LIGHT, el.reliefReach ?? DEFAULT_RELIEF_REACH);
     const x = Math.min(bounds.x, bounds.x + dx);
     const y = Math.min(bounds.y, bounds.y + dy);
     return { x, y, w: bounds.w + Math.abs(dx), h: bounds.h + Math.abs(dy) };

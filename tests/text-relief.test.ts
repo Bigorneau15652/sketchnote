@@ -77,3 +77,25 @@ test(`le cadre d un texte en relief grandit du cote du relief`, () => {
   assert.ok(deep.w > flat.w && deep.h > flat.h);
   assert.equal(deep.x, flat.x);
 });
+
+test(`a light from the front hides the relief behind the letters`, () => {
+  assert.deepEqual(reliefVector(10, 135, 0), [0, 0]);
+  assert.deepEqual(reliefLayers(10, 135, 0), []);
+});
+
+test(`the length of the relief follows the reach of the light`, () => {
+  const [fx, fy] = reliefVector(10, 180, 100);
+  const [hx, hy] = reliefVector(10, 180, 50);
+  assert.equal(hx, fx / 2);
+  assert.equal(hy, fy / 2);
+});
+
+test(`the reach is read from a file, checked and kept only when it is not the usual one`, () => {
+  const text = { id: `t`, type: `text`, x: 0, y: 0, width: 100, height: 30, text: `A`, font: `caveat`, size: 20, stroke: `#000000` };
+  const ok = readElements([{ ...text, relief: 8, reliefReach: 40 }]);
+  assert.ok(ok.ok);
+  assert.equal((ok.elements[0] as { reliefReach?: number }).reliefReach, 40);
+  const usual = readElements([{ ...text, relief: 8, reliefReach: 100 }]);
+  assert.equal((usual.elements[0] as { reliefReach?: number }).reliefReach, undefined);
+  assert.equal(readElements([{ ...text, relief: 8, reliefReach: 130 }]).ok, false);
+});

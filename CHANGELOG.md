@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.170.0
+
+English
+
+Light pad: front light and black cross. The cross of the light pad is now a black X (with a light outline so that it stays visible in the dark mode) and it can go anywhere inside the dotted circle, including the centre. The distance from the centre sets how oblique the light is: at the centre the light comes from the front (the faces turned to us are the brightest and the other faces are alike, and the relief of a text hides behind its letters); on the dotted circle the light is the most oblique, and the relief of a text has the whole thickness that was set. The 3D shapes saved before keep exactly their look, and so do the texts with a relief.
+
+Français
+
+Carré d'éclairage : lumière de face et croix noire. La croix du carré d'éclairage est maintenant un X noir (avec un contour clair pour rester visible en mode sombre) et elle peut aller n'importe où dans le rond en pointillés, centre compris. La distance au centre règle l'obliquité de la lumière : au centre la lumière vient de face (les faces tournées vers nous sont les plus claires et les autres faces se ressemblent, et le relief d'un texte se cache derrière ses lettres) ; sur le rond en pointillés la lumière est la plus rasante, et le relief d'un texte a toute l'épaisseur réglée. Les formes 3D enregistrées avant gardent exactement leur aspect, comme les textes avec un relief.
+
 ## 0.160.0
 
 English
