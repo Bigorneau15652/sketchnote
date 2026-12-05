@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.150.0
+
+English
+
+3D writing. A text can now have a relief: a new setting, 3D thickness, from 0 to 30 pixels, gives the letters a thickness. The relief goes opposite to the light (by default the light comes from the upper left, so the relief goes down and to the right), and a second setting changes the direction of the light for each text. The sides have an automatic colour, darker than the colour of the text (lighter for a black text), and a third setting moves it toward darker or lighter. The relief works with all the distortions (arc, wave, slant, perspective, bulge), with the vertical writing, with text zones, and with the rotation, the mirror, the shadow and the export; the frame of the text grows to hold it.
+
+Français
+
+Écriture 3D. Un texte peut maintenant avoir un relief : un nouveau réglage, Épaisseur 3D, de 0 à 30 pixels, donne une épaisseur aux lettres. Le relief va à l'opposé de la lumière (par défaut la lumière vient du haut à gauche, donc le relief va vers le bas à droite), et un deuxième réglage change la direction de la lumière pour chaque texte. Les côtés ont une couleur automatique, plus sombre que la couleur du texte (plus claire pour un texte noir), et un troisième réglage la déplace vers plus sombre ou plus clair. Le relief fonctionne avec toutes les déformations (arc, vague, inclinaison, perspective, bombé), avec l'écriture verticale, avec les zones de texte, et avec la rotation, le miroir, l'ombre et l'export ; le cadre du texte grandit pour le contenir.
+
 ## 0.140.3
 
 English

@@ -176,7 +176,7 @@ export function drawFunctions(): DrawFunction[] {
       name: () => t(`Texte`),
       help: () => [
         t(`Écrit un texte : un clic pour une ligne, un glissement pour une zone où le texte passe à la ligne.`),
-        t(`Le menu règle la police, la taille, l'alignement, la couleur et les déformations (arc, vague, inclinaison, perspective, bombé) ou l'écriture verticale.`),
+        t(`Le menu règle la police, la taille, l'alignement, la couleur, les déformations (arc, vague, inclinaison, perspective, bombé), l'écriture verticale et l'épaisseur 3D des lettres.`),
       ],
       tools: [`text`],
       sections: [`text`, `warp`, `colour`],
