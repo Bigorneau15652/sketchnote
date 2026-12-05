@@ -75,7 +75,7 @@ export class FontStore {
       const face = new FontFace(family, bytes as unknown as BufferSource);
       await face.load();
       if (this.destroyed) return false;
-      document.fonts.add(face);
+      activeDocument.fonts.add(face);
       this.faces.push(face);
       return true;
     } catch {
@@ -92,7 +92,7 @@ export class FontStore {
     this.signature = signature;
     // The faces of the imported fonts are removed (they are made again below); the built-in ones stay.
     const imported = this.faces.filter((f) => f.family.startsWith(`sk-u-`));
-    for (const face of imported) document.fonts.delete(face);
+    for (const face of imported) activeDocument.fonts.delete(face);
     this.faces = this.faces.filter((f) => !imported.includes(f));
     const best = new Map<string, { entry: FontEntry; file: TFile; plain: boolean; bytes: Uint8Array }>();
     const problems: string[] = [];
@@ -146,7 +146,7 @@ export class FontStore {
   // Waits until a font is loaded at a size, so that a measure made right after is right.
   async ensureLoaded(font: string, size: number): Promise<void> {
     try {
-      await document.fonts.load(`${Math.max(8, Math.round(size))}px ${cssFamily(font)}`);
+      await activeDocument.fonts.load(`${Math.max(8, Math.round(size))}px ${cssFamily(font)}`);
     } catch {
       // A font that cannot be loaded is measured with the fallback of the browser.
     }
@@ -158,7 +158,7 @@ export class FontStore {
   // Removes the fonts from the browser when the plugin stops.
   destroy(): void {
     this.destroyed = true;
-    for (const face of this.faces) document.fonts.delete(face);
+    for (const face of this.faces) activeDocument.fonts.delete(face);
     this.faces = [];
     this.listeners.clear();
   }

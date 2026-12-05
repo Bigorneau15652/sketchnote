@@ -1,5 +1,6 @@
 // The elements that can be drawn on a page or in a drawing, and the strict reading of them from a file.
 // No dependency on Obsidian: tested without the application.
+import { hasControlChar } from "./text-safety";
 import { isSafeColor } from "./color";
 import { BRUSH_PARAMS, BrushFields, BrushKind, fieldsOf, isBrush, isParamValue, sparseParams } from "./brushes";
 import { isClosedStroke, MAX_REGULARITY } from "./tidy";
@@ -321,7 +322,7 @@ export const IMAGE_EXTENSIONS = [`png`, `jpg`, `jpeg`, `webp`, `gif`, `svg`] as 
 // Tells whether a path is a safe path of a picture of the vault: relative, no `..`, no colon (so no address of a site), no control character, and the extension of a picture.
 export function isSafeImagePath(value: unknown): value is string {
   if (typeof value !== `string` || value.length === 0 || value.length > MAX_PATH_LENGTH) return false;
-  if (value.startsWith(`/`) || value.startsWith(`\\`) || value.includes(`:`) || /[\u0000-\u001f]/.test(value)) return false;
+  if (value.startsWith(`/`) || value.startsWith(`\\`) || value.includes(`:`) || hasControlChar(value)) return false;
   if (value.split(/[\\/]/).some((part) => part === `..` || part === `.` || part === ``)) return false;
   const dot = value.lastIndexOf(`.`);
   return dot > 0 && (IMAGE_EXTENSIONS as readonly string[]).includes(value.slice(dot + 1).toLowerCase());
@@ -408,7 +409,7 @@ function readAngle(value: unknown): number | null {
 export function isSafeDrawingPath(value: unknown): value is string {
   if (typeof value !== `string` || value.length === 0 || value.length > MAX_PATH_LENGTH) return false;
   if (value.startsWith(`/`) || value.startsWith(`\\`) || /^[A-Za-z]:/.test(value)) return false;
-  if (/[\u0000-\u001f]/.test(value)) return false;
+  if (hasControlChar(value)) return false;
   if (value.split(/[\\/]/).some((part) => part === `..` || part === `.`)) return false;
   return value.toLowerCase().endsWith(`.sketchdraw`);
 }
@@ -639,7 +640,7 @@ function readElement(value: unknown): SketchElement | null {
     if (!isCoord(x) || !isCoord(y) || !isSize(width) || !isSize(height)) return null;
     const lucide = value.icon === undefined ? undefined : typeof value.icon === `string` && /^[a-z0-9][a-z0-9-]{0,80}$/.test(value.icon) ? value.icon : null;
     if (lucide === null) return null;
-    if (value.name !== undefined && (typeof value.name !== `string` || value.name.length > 120 || /[\u0000-\u001f]/.test(value.name))) return null;
+    if (value.name !== undefined && (typeof value.name !== `string` || value.name.length > 120 || hasControlChar(value.name))) return null;
     let customFields: { vb?: [number, number, number, number]; shapes?: IconShapeData[]; figure?: FigureData; portrait?: PortraitData; solid?: SolidData } = {};
     if (value.solid !== undefined) {
       // A solid keeps its kind and its lighting: its shapes are drawn again from them and from its fill.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.180.0
+
+English
+
+Preparation for the community plugins directory. The code was checked with the rules that the review of Obsidian applies, and corrected: the plugin now uses the active window of Obsidian (so that it works in a pop-out window), the platform detection of Obsidian for the hotkeys, the safe type check of Obsidian for the keyboard shortcuts, and a small shared check for control characters instead of patterns that the review rejects. The minimum version of Obsidian is now 1.5.1 (the plugin already used a window title that exists from this version), and the manifest gives the address of the author. Nothing changes in how the plugin works.
+
+Français
+
+Préparation de l'annuaire des plugins de la communauté. Le code a été vérifié avec les règles qu'applique la relecture d'Obsidian, puis corrigé : le plugin utilise maintenant la fenêtre active d'Obsidian (il marche donc dans une fenêtre détachée), la détection de plateforme d'Obsidian pour les raccourcis, la vérification de type sûre d'Obsidian pour les raccourcis clavier, et un petit contrôle commun des caractères de commande à la place de motifs que la relecture refuse. La version minimale d'Obsidian est maintenant la 1.5.1 (le plugin utilisait déjà un titre de fenêtre qui existe à partir de cette version), et le manifeste donne l'adresse de l'auteur. Rien ne change dans le fonctionnement du plugin.
+
 ## 0.170.0
 
 English

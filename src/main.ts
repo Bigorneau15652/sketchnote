@@ -1,5 +1,5 @@
 // Entry point of the plugin: registers the views of a sketchnote and of a drawing, the commands, the settings and the follow-up of the drawing notes.
-import { Notice, Plugin, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
+import { Notice, Platform, Plugin, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
 import { CanvasView } from "./canvas-view";
 import { drawFunctions } from "./draw-functions";
 import { isFunctionKeyId } from "./tool-keys";
@@ -196,7 +196,7 @@ export default class SketchnotePlugin extends Plugin {
       if (leaf.view.getViewType() !== `empty`) return;
       try {
         // The hotkey that the user gave to the command Create a sketchnote is shown on the action, as Obsidian does for its own.
-        const hotkey = commandHotkeyText(this.app, `${this.manifest.id}:create-sketchnote`, t(`Maj`)).split(`+`).join(` + `);
+        const hotkey = commandHotkeyText(this.app, `${this.manifest.id}:create-sketchnote`, t(`Maj`), Platform.isMacOS).split(`+`).join(` + `);
         addEmptyStateAction(leaf.view.containerEl, { label: t(`Nouveau sketchnote`), icon: `pencil`, hotkey, run: () => void this.createSketchnote(leaf) });
       } catch {
         // The page of a new tab is made by Obsidian: if it is not what was expected, the action is left out.

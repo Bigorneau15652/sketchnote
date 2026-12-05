@@ -1,6 +1,6 @@
 // The editor of drawings, shared by the view of a drawing note and by the view of a page: a column of buttons on the right, the menu of the active button (tools and properties of the
 // lines and fills), text, pictures and icons. The engine (zoom, selection, undo...) is in CanvasView; what depends on the document is given by the view that extends this class.
-import { Menu, Notice, setIcon, WorkspaceLeaf } from "obsidian";
+import { Menu, Notice, Platform, setIcon, WorkspaceLeaf } from "obsidian";
 import { CanvasView, Tool } from "./canvas-view";
 import { ColorChoice, ColorModal } from "./color-modal";
 import { ConfirmModal } from "./confirm-modal";
@@ -1027,7 +1027,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
       setIcon(button, icon);
       // The name and the shortcut: the key of a tool, or the hotkey that was given to the function in the settings of Obsidian. It is read again when the pointer comes over the button.
       const label = (): string => {
-        const keyText = isKeyTool(fn.tools[0]) ? this.toolKeyList()[fn.tools[0]].toUpperCase() : isFunctionKeyId(fn.id) ? commandHotkeyText(this.app, functionCommandId(fn.id), t(`Maj`)) : ``;
+        const keyText = isKeyTool(fn.tools[0]) ? this.toolKeyList()[fn.tools[0]].toUpperCase() : isFunctionKeyId(fn.id) ? commandHotkeyText(this.app, functionCommandId(fn.id), t(`Maj`), Platform.isMacOS) : ``;
         return keyText === `` ? fn.name() : `${fn.name()} (${keyText})`;
       };
       button.setAttribute(`aria-label`, label());

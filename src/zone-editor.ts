@@ -225,7 +225,7 @@ export class ZoneEditor {
   private key(e: KeyboardEvent): void {
     if (!this.host.active()) return;
     const target = e.target as HTMLElement;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+    if (target.instanceOf(HTMLInputElement) || target.instanceOf(HTMLTextAreaElement) || target.instanceOf(HTMLSelectElement)) return;
     const key = e.key.toLowerCase();
     if (key === `escape` && (this.adding || this.selected !== null)) {
       this.adding = false;
