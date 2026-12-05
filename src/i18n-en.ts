@@ -1,15 +1,18 @@
 // English translations: the French text is the key. Every text passed to t() in the code must be listed here (a test checks it).
 // Variable values are written {0}, {1}... as in the French text.
 const PAIRS: [string, string][] = [
+  [`Sauvegarder - charger les palettes de couleur`, `Save - load colour palettes`],
+  [`Libre : zones tracées à la main`, `Free: zones traced by hand`],
+  [`Forme des nouvelles zones`, `Shape of the new zones`],
+  [`Pour ajouter une zone, cliquez sur le bouton Tracer une zone de la barre du bas, puis tirez sur la page. Un clic sur une zone la sélectionne : ses poignées la redimensionnent, tirer à l'intérieur la déplace et la touche Suppr la retire. Ce qui est dessiné dans la zone la suit.`, `To add a zone, click the button Trace a zone in the bottom bar, then drag on the page. A click on a zone selects it: its handles resize it, dragging inside moves it and the Delete key removes it. What is drawn in the zone follows it.`],
+  [`Tracer une zone`, `Trace a zone`],
   [`Nombre de zones par colonne`, `Number of zones per column`],
   [`Zone de titre`, `Title zone`],
   [`Une zone en haut de la page pour le titre. Sans elle, les autres zones remontent et gardent leur contenu.`, `A zone at the top of the page for the title. Without it the other zones move up and keep their content.`],
   [`Palette`, `Palette`],
-  [`Huit palettes toutes faites et les vôtres. Choisir une palette remplace les couleurs de la page ; les couleurs se changent ensuite une à une.`, `Eight ready-made palettes and your own. Choosing a palette replaces the colours of the page; the colours can then be changed one by one.`],
   [`Couleurs personnelles`, `Own colours`],
   [`Couleurs de la palette`, `Colours of the palette`],
   [`De 3 à 8 couleurs proposées en premier dans la fenêtre des couleurs. Elles sont copiées dans chaque nouveau dessin.`, `From 3 to 8 colours offered first in the colour window. They are copied into each new drawing.`],
-  [`Garder ces couleurs`, `Keep these colours`],
   [`Nouvelle palette`, `New palette`],
   [`Nom de la palette`, `Name of the palette`],
   [`La palette n'a pas pu être enregistrée : le nom est vide ou il y a déjà vingt palettes.`, `The palette could not be saved: the name is empty or there are already twenty palettes.`],
@@ -344,7 +347,6 @@ const PAIRS: [string, string][] = [
   [`Confirmer`, `Confirm`],
   [`Remplissage uni`, `Solid fill`],
   [`Dossier créé : {0}`, `Folder created: {0}`],
-  [`Ajouter une zone`, `Add a zone`],
   [`Masquer les zones`, `Hide the zones`],
   [`Afficher les zones`, `Show the zones`],
   [`Grouper`, `Group`],

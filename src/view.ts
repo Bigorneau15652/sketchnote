@@ -5,15 +5,15 @@
 import { Notice, setIcon, WorkspaceLeaf } from "obsidian";
 import { Tool } from "./canvas-view";
 import { backdropOpacity, BACKDROP_MAX_FADE, BackdropSettings, cleanBackdrop, DEFAULT_BACKDROP } from "./backdrop";
-import { ConfirmModal } from "./confirm-modal";
 import { DrawEditor } from "./draw-editor";
 import { applySettings, structureEdited } from "./doc-ops";
 import { drawElements } from "./element-render";
 import { DrawingElement, SketchElement } from "./elements";
 import { createEmptyDoc, PageSettings, parseSketchnote, serializeSketchnote, SketchnoteDoc } from "./file-format";
-import { Box, unionBox } from "./geometry";
+import { Box, hitElement, unionBox } from "./geometry";
 import { t } from "./i18n";
-import { addZone, buildStructure, LayoutSettings, sameLayout, Slot, slotIndexAt } from "./layout";
+import { buildStructure, LayoutSettings, sameLayout, Slot, slotIndexAt } from "./layout";
+import { ZoneEditor } from "./zone-editor";
 import { PageModal } from "./page-modal";
 import { slotStyle } from "./page-background";
 import { renderPage, RenderedPage } from "./page-render";
@@ -47,6 +47,8 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
   private static display: BackdropSettings = { ...DEFAULT_BACKDROP, others: true };
   private displayBox: HTMLElement | null = null;
   private migrating = false;
+  // The editor of the zones of the free structure (made when the view first shows a page).
+  private zoneEditor: ZoneEditor | null = null;
 
   // Creates the view inside a workspace leaf, with the services of the plugin.
   constructor(leaf: WorkspaceLeaf, api: PluginApi) {
@@ -82,6 +84,7 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
     this.drawZone = null;
     this.wholePage = false;
     super.setViewData(data, clear);
+    this.bindZoneEditor();
     this.applyMode();
     void this.inlineFrames();
   }
@@ -131,6 +134,43 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
     const mx = box.w * ZONE_MARGIN;
     const my = box.h * ZONE_MARGIN;
     return { x: box.x - mx, y: box.y - my, w: box.w + 2 * mx, h: box.h + 2 * my };
+  }
+
+  // Makes the editor of the zones and binds it to the page, once.
+  private bindZoneEditor(): void {
+    if (this.zoneEditor || !this.scroller) return;
+    this.zoneEditor = new ZoneEditor({
+      scroller: () => this.scroller,
+      doc: () => this.doc,
+      zoom: () => this.zoom,
+      point: (e) => this.pagePoint(e),
+      active: () => this.drawZone === null && this.doc.layout !== null && this.doc.layout.type === `free` && this.tool === `select` && this.error === null,
+      preview: (doc) => {
+        this.doc = doc;
+        this.renderContent();
+      },
+      commit: (base, next) => {
+        this.doc = base;
+        this.commit(next, true);
+      },
+      redrawUi: () => this.renderUi(),
+      enterZone: (index) => this.enterZone(index),
+      hitsFreeElement: (p) => this.doc.elements.some((e) => e.slot === undefined && e.group !== `structure` && e.type !== `drawing` && hitElement(e, p, 4 / this.zoom)),
+      clearElementSelection: () => {
+        this.selected.clear();
+        this.updateBar();
+      },
+      changed: () => this.onSelectionChanged(),
+    });
+    this.zoneEditor.attach(this.scroller, this.contentEl);
+    // The buttons were drawn before the editor existed: they are drawn again.
+    this.onSelectionChanged();
+  }
+
+  // The editor overlay of the page, then the outline and the handles of the zone that is selected.
+  protected renderUi(): void {
+    super.renderUi();
+    this.zoneEditor?.draw(this.ui);
   }
 
   // Draws the page, and keeps the slots of its structure (the dotted zones) for the overlay, the magnetism and the double click.
@@ -319,7 +359,8 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
   protected buildBarStart(bar: HTMLElement): void {
     const structure = bar.createDiv({ cls: `sketchnote-structure-buttons` });
     this.button(structure, `menu`, t(`Réglages de la page`), () => this.openPageSettings());
-    this.addButton = this.button(structure, `plus`, t(`Ajouter une zone`), () => this.addZone());
+    // The button that traces a zone of the free structure (hidden for the other structures, whose number of zones is set in the page settings).
+    this.addButton = this.button(structure, `sketchnote-zone-trace`, t(`Tracer une zone`), () => this.zoneEditor?.toggleAdding());
     this.zenButton = this.button(structure, `sketchnote-zen`, t(`Mode zen`), () => {
       void this.api.zen.toggle().then(() => this.updateBar());
     });
@@ -341,7 +382,12 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
     super.onSelectionChanged();
     this.zenButton?.toggleClass(`is-active`, this.api.zen.active());
     const layout = this.doc.layout;
-    if (this.addButton) this.addButton.disabled = layout === null || addZone(layout) === null;
+    if (this.addButton) {
+      const free = layout !== null && layout.type === `free`;
+      this.addButton.style.display = free ? `` : `none`;
+      this.addButton.disabled = !(this.zoneEditor?.canAdd() ?? false);
+      this.addButton.toggleClass(`is-active`, this.zoneEditor?.adding === true);
+    }
     if (this.zonesButton) {
       setIcon(this.zonesButton, this.showZones ? `eye` : `eye-off`);
       const label = this.showZones ? t(`Masquer les zones`) : t(`Afficher les zones`);
@@ -415,26 +461,6 @@ export class SketchnoteView extends DrawEditor<SketchnoteDoc> {
   private replacesEditedStructure(page: PageSettings, layout: LayoutSettings | null): boolean {
     if (!structureEdited(this.doc)) return false;
     return page.width !== this.doc.page.width || page.height !== this.doc.page.height || !sameLayout(this.doc.layout, layout);
-  }
-
-  // Adds one zone to the structure (one more column, bubble, step...), as if the number had been raised in the page settings. Asks first when the user has edited
-  // what the structure drew.
-  private addZone(): void {
-    const layout = this.doc.layout;
-    const next = layout ? addZone(layout) : null;
-    if (!next) return;
-    const run = (): void => this.commit(applySettings(this.doc, this.doc.page, next), true);
-    if (this.replacesEditedStructure(this.doc.page, next)) {
-      new ConfirmModal(
-        this.app,
-        t(`Remplacer la structure ?`),
-        t(`Vous avez modifié ce que la structure avait dessiné (séparations, flèches ou liens). Ce changement la redessine et ces modifications sont perdues. Le bouton Annuler de la barre du bas permet de les retrouver.`),
-        run,
-        () => undefined,
-      ).open();
-    } else {
-      run();
-    }
   }
 
   // ---------------------------------------------------------------------------------------------------------------- drawings of earlier versions

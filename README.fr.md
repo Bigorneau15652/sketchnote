@@ -4,7 +4,7 @@ Sketchnote est un plugin Obsidian pour dessiner des sketchnotes : une page uniqu
 
 ## Ce que fait le plugin
 
-Un sketchnote est une page de la taille que vous choisissez (A5, A4, A3, large, carrée ou une taille libre), organisée selon l'une des sept structures : linéaire, radiale, verticale, chemin, modulaire, gratte-ciel ou pop-corn. Chaque structure donne des zones, et l'on dessine directement dans une zone par un double clic. La page montre alors le sketchnote entier et le mode dessin zoome sur une zone.
+Un sketchnote est une page de la taille que vous choisissez (A5, A4, A3, large, carrée ou une taille libre), organisée librement (vous tracez les zones où vous voulez, puis vous les déplacez et les redimensionnez) ou selon l'une des sept structures : linéaire, radiale, verticale, chemin, modulaire, gratte-ciel ou pop-corn. Chaque structure donne des zones, et l'on dessine directement dans une zone par un double clic. La page montre alors le sketchnote entier et le mode dessin zoome sur une zone.
 
 Les outils de dessin sont des formes à l'aspect dessiné à la main (rectangle, losange, ellipse, triangle), des bulles de bande dessinée et des festons de plusieurs formes, des lignes et des flèches avec têtes, un stylo à main levée avec dix-sept pinceaux (crayon, feutre, encre, plume, aquarelle, gouache, pastel, fusain et d'autres) montrés dans un menu flottant, de petites formes à tamponner, une gomme qui ne détruit jamais rien (les passages peuvent être retirés) et du texte en polices manuscrites avec des déformations comme l'arc ou la vague.
 

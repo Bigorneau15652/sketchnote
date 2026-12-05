@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.110.0
+
+English
+
+Pulling a single corner of a rectangle. With a rectangle or a square selected, Ctrl (Cmd on a Mac) and a corner handle pull that corner alone: the shape stops being a rectangle and its angles are no longer right angles. The rectangle becomes a closed line of four corners, which keeps its stroke, its fill, its shadow, its groups and its zone and whose corners are then edited one by one like the points of any line. Nothing changes until the pointer moves, and Undo gives the rectangle back. Without Ctrl a corner handle still resizes the rectangle as before (Shift keeps the proportions). A rectangle that holds a text, a comic form, rounded corners, a special border or erased parts is not turned into a line: its corner handles keep resizing it.
+
+Français
+
+Tirer un seul coin d'un rectangle. Avec un rectangle ou un carré sélectionné, Ctrl (Cmd sur Mac) et une poignée d'angle tirent ce seul coin : la forme n'est plus un rectangle et ses angles ne sont plus droits. Le rectangle devient une ligne fermée de quatre coins, qui garde son trait, son remplissage, son ombre, ses groupes et sa zone et dont les coins se modifient ensuite un par un comme les points de toute ligne. Rien ne change tant que le pointeur ne bouge pas, et Annuler redonne le rectangle. Sans Ctrl, une poignée d'angle redimensionne toujours le rectangle comme avant (Maj garde les proportions). Un rectangle qui contient un texte, une forme de bulle, des coins arrondis, une bordure spéciale ou des parties effacées n'est pas transformé en ligne : ses poignées d'angle continuent de le redimensionner.
+## 0.100.0
+
+English
+
+The free structure, which is now the one of a new sketchnote. A free page starts with one large zone; you trace others where you want them with the button Trace a zone of the bottom bar (drag on the page; the shape of the next zones, rectangle or ellipse, is chosen in the page settings). A click on a zone selects it: dragging inside moves it, its eight handles resize it, the key Delete removes it (what was drawn in it stays on the page, free) and a double click enters its drawing mode. What is drawn in a zone follows it when it is moved or resized, and every change can be undone. The zones are kept as parts of the page, so they keep their place when the size of the page changes; there can be up to forty. The structures that already existed are not changed, and the button with a plus that added a column is gone: the number of columns is set in the page settings. The page settings are shorter so that every field is seen without scrolling: the explanations are now tooltips, the rows are closer, and the palettes are under one row, Save - load colour palettes, that holds the list of palettes and the buttons that keep, copy, delete or put back a palette.
+
+Français
+
+La structure libre, qui est maintenant celle d'un nouveau sketchnote. Une page libre commence par une grande zone ; vous en tracez d'autres où vous voulez avec le bouton Tracer une zone de la barre du bas (tirez sur la page ; la forme des zones suivantes, rectangle ou ellipse, se choisit dans les réglages de la page). Un clic sur une zone la sélectionne : tirer à l'intérieur la déplace, ses huit poignées la redimensionnent, la touche Suppr la retire (ce qui y était dessiné reste sur la page, libre) et un double clic entre dans son mode dessin. Ce qui est dessiné dans une zone la suit quand on la déplace ou la redimensionne, et chaque changement peut être annulé. Les zones sont gardées comme des parties de la page : elles gardent leur place quand la taille de la page change ; il peut y en avoir quarante au plus. Les structures qui existaient ne changent pas, et le bouton avec un plus qui ajoutait une colonne n'existe plus : le nombre de colonnes se règle dans les réglages de la page. Les réglages de la page sont plus courts pour que tous les champs se voient sans défiler : les explications sont maintenant des infobulles, les lignes sont plus serrées, et les palettes sont sous une seule ligne, Sauvegarder - charger les palettes de couleur, qui contient la liste des palettes et les boutons qui enregistrent, copient, suppriment ou rétablissent une palette.
+
 ## 0.90.0
 
 English

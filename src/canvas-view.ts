@@ -27,7 +27,8 @@ import { figureElement } from "./figure";
 import { dragFigureJoint, jointAt } from "./figure-edit";
 import type { JointId } from "./figure";
 import { normalizeAngle, resizeElement, resizeSide, rotateAbout, rotateBy, scaleAbout, translate } from "./transform";
-import { MAX_FREEDRAW_POINTS } from "./elements";
+import { LineElement, MAX_FREEDRAW_POINTS } from "./elements";
+import { rectToQuad } from "./quad";
 import { isBubbleForm } from "./shape-forms";
 import { eraseFromPage, eraseTouches, withErase, withoutErase } from "./erase";
 import type { EraseShape } from "./erase-data";
@@ -1039,6 +1040,11 @@ export abstract class CanvasView<D> extends TextFileView {
           this.gesture = { kind: `rotate`, pointerId: e.pointerId, orig: el, center, startAngle: this.angleTo(center, p), moved: false };
         } else if (handle.kind === `side`) {
           this.gesture = { kind: `resizeSide`, pointerId: e.pointerId, orig: el, side: handle.side, moved: false };
+        } else if (el.type === `rect` && (e.ctrlKey || e.metaKey) && rectToQuad(el)) {
+          // Ctrl and a corner of a plain rectangle: only that corner is pulled, so the shape stops being a rectangle (its angles change). The rectangle becomes a line of four
+          // corners, as a line is edited point by point; nothing changes until the pointer moves.
+          const quad = rectToQuad(el) as LineElement;
+          this.gesture = { kind: `point`, pointerId: e.pointerId, orig: quad, index: handle.corner, startClient: [e.clientX, e.clientY], moved: false };
         } else {
           this.gesture = { kind: `resize`, pointerId: e.pointerId, orig: el, corner: handle.corner, moved: false };
         }
@@ -1157,6 +1163,7 @@ export abstract class CanvasView<D> extends TextFileView {
   private dragPoint(g: Extract<Gesture, { kind: `point` | `midpoint` }>, p: Point, e: PointerEvent): void {
     if (!g.moved && Math.hypot(e.clientX - g.startClient[0], e.clientY - g.startClient[1]) < 3) return;
     g.moved = true;
+    if (g.kind === `point`) this.activePoint = { id: g.orig.id, index: g.index };
     if (g.kind === `midpoint`) {
       const el = g.orig;
       if (el.type !== `line` && el.type !== `arrow`) return;

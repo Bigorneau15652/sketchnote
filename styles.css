@@ -1835,3 +1835,42 @@ body.sketchnote-zen .workspace-tab-header-container {
   align-items: center;
   justify-content: center;
 }
+
+/* The free structure: the outline and the handles of the zone that is selected, and the zone that is being traced. */
+.sketchnote-zone-selected {
+  fill: none;
+  stroke: var(--interactive-accent, #7c5cff);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.sketchnote-zone-trace {
+  fill: var(--interactive-accent, #7c5cff);
+  fill-opacity: 0.12;
+  stroke: var(--interactive-accent, #7c5cff);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.sketchnote-zone-handle {
+  fill: var(--background-primary, #ffffff);
+  stroke: var(--interactive-accent, #7c5cff);
+}
+
+/* The window of the page settings: close rows, so that every field is seen without scrolling. */
+.sketchnote-page-modal .modal-content {
+  padding-top: 0;
+}
+
+.sketchnote-page-modal .setting-item {
+  padding: 5px 0;
+}
+
+.sketchnote-page-modal .setting-item-name {
+  font-size: var(--font-ui-small, 13px);
+}
+
+.sketchnote-page-modal .modal-title {
+  margin-bottom: 4px;
+}
