@@ -7,8 +7,8 @@ import type { ToolStyle } from "./style";
 import { effectFields, lineStyleField } from "./effects";
 import { LINE_HEIGHT, refitText } from "./text-layout";
 
-export type CreationTool = `rect` | `diamond` | `ellipse` | `triangle` | `bubble` | `festoon` | `line` | `arrow` | `pen` | `point` | `figure`;
-export const CREATION_TOOLS: CreationTool[] = [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `line`, `arrow`, `pen`, `point`, `figure`];
+export type CreationTool = `rect` | `diamond` | `ellipse` | `triangle` | `bubble` | `festoon` | `line` | `arrow` | `pen` | `point` | `figure` | `solid`;
+export const CREATION_TOOLS: CreationTool[] = [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `line`, `arrow`, `pen`, `point`, `figure`, `solid`];
 
 export interface Modifiers {
   shift: boolean;
@@ -18,7 +18,7 @@ export interface Modifiers {
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 // Returns the box of a drag between two points: from corner to corner, or from the centre with Alt, as a square with Shift.
-function dragBox(start: Point, end: Point, mods: Modifiers): { x: number; y: number; w: number; h: number } {
+export function dragBox(start: Point, end: Point, mods: Modifiers): { x: number; y: number; w: number; h: number } {
   let dx = end[0] - start[0];
   let dy = end[1] - start[1];
   if (mods.shift) {

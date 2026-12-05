@@ -16,7 +16,7 @@ import { DrawButtonsModal } from "./draw-buttons-list";
 import { DrawFunction, drawFunctions, DrawFunctionId, functionOfTool, railItems } from "./draw-functions";
 import { swatchBackground } from "./swatches";
 import { toHex6 } from "./page-background";
-import { BORDER_KINDS, BorderKind, CORNER_RADII, SHADOW_MAX_BLUR, SHADOW_MAX_DISTANCE } from "./effects";
+import { BORDER_KINDS, BorderKind, CORNER_RADII, effectFields, SHADOW_MAX_BLUR, SHADOW_MAX_DISTANCE } from "./effects";
 import { ArrowElement, IconElement, ImageElement, MAX_ROUGHNESS, Head, HEADS, LineElement, Point, SketchElement, TextElement } from "./elements";
 import { fontStack } from "./fonts";
 import { openTextEditor } from "./text-editor";
@@ -39,7 +39,7 @@ import { drawingFromSelection, libraryElements, libraryName, libraryPath, PLACE_
 import { serializeSketchdraw, SketchdrawDoc } from "./drawing-file";
 import { svgEl } from "./svg";
 import { applyStyleToIds, brushDefaultsPatch, cleanPatch, defaultStyle, MAX_WIDTH, MIN_WIDTH, StylePatch, styleOf, TEXT_SIZES, ToolStyle } from "./style";
-import { CreationTool, textElement, zoneElement, zoneFontSize } from "./tools";
+import { CreationTool, dragBox, textElement, zoneElement, zoneFontSize } from "./tools";
 import { isLabeledShape, labelBox, labelColor, LabeledShape, pathMiddle } from "./labels";
 import { hitTop } from "./geometry";
 import { newId } from "./elements";
@@ -51,6 +51,7 @@ import { DEFAULT_PORTRAIT, DEFAULT_PORTRAIT_LOOK, DEFAULT_PORTRAIT_SIZE, Portrai
 import { PortraitWindow } from "./portrait-window";
 import { FigureWindow } from "./figure-window";
 import { DeformableShape, isDeformed, restoreShape } from "./deform";
+import { cleanSolid, DEFAULT_SOLID, SOLID_KINDS, SOLID_LIMITS, SolidData, SolidKind, solidElement, solidName, withSolid } from "./solids";
 import { DEFAULT_BUILD, DEFAULT_FACE, DEFAULT_FIGURE_SIZE, DEFAULT_LOOK, FigureData, figureElementOf, PoseId, figureOf, withFigure } from "./figure";
 import { BUBBLE_FORMS, BubbleForm, FESTOON_FORMS, FestoonForm, ShapeForm } from "./shape-forms";
 
@@ -218,7 +219,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
 
 
   protected creationTools(): CreationTool[] {
-    return [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `arrow`, `line`, `pen`, `point`];
+    return [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `arrow`, `line`, `pen`, `point`, `solid`];
   }
 
   // Runs a function of the drawer: the same as a click on its button.
@@ -505,6 +506,46 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
   }
 
   // Changes the selected pictures that are not locked with a function (their path, their crop or their border), as one change that can be undone.
+  // ---------------------------------------------------------------------------------------------------------------- the solids
+
+  // The choices that the next solid is made with.
+  protected solidDefaults: SolidData = { ...DEFAULT_SOLID };
+
+  // The solid shown in the panel: the first selected one, or the choices of the next one.
+  protected currentSolid(): SolidData {
+    const found = this.selectedElements().find((e): e is IconElement => e.type === `icon` && e.solid !== undefined);
+    return found && found.solid ? found.solid : this.solidDefaults;
+  }
+
+  // Changes the choices of the selected solids (their shapes are drawn again) and those of the next solid.
+  protected changeSolids(partial: Partial<SolidData>): void {
+    this.solidDefaults = cleanSolid({ ...this.currentSolid(), ...partial });
+    const ids = new Set(this.selectedElements().filter((e) => e.type === `icon` && e.solid !== undefined && !isLocked(e)).map((e) => e.id));
+    if (ids.size > 0) this.commitElements(this.elementsOf(this.doc).map((e) => (ids.has(e.id) && e.type === `icon` && e.solid ? withSolid(e, cleanSolid({ ...e.solid, ...partial })) : e)));
+    this.lastPanel = ``;
+    this.syncPanel();
+  }
+
+  // The solid that a drag with the solid tool makes: a box from corner to corner (a square with Shift, from the centre with Alt), in the colour of the fill and the look of the style.
+  protected solidFromDrag(start: Point, end: Point, mods: { shift: boolean; alt: boolean }, style: ToolStyle, id: string, seed: number): SketchElement | null {
+    const box = dragBox(start, end, mods);
+    if (box.w < 14 || box.h < 14) return null;
+    const made = solidElement(this.solidDefaults, box, style.fill, { stroke: style.stroke, strokeWidth: style.strokeWidth, roughness: style.roughness, seed }, id);
+    return { ...made, ...effectFields(style) } as SketchElement;
+  }
+
+  // What the panel shows besides the style, so that it is drawn again when it changes (the choices of the solid).
+  protected panelExtraKey(): string {
+    return JSON.stringify(this.currentSolid());
+  }
+
+  // Adds a field of the solid (the light, the contrast, the depth): a number with its pictogram, for the selected solid or for the next one.
+  private solidField(parent: HTMLElement, icon: string, help: string, key: `light` | `contrast` | `depth`, step: number, unit: string): void {
+    const limits = SOLID_LIMITS[key];
+    const field = valueField({ parent, icon, tooltip: help, min: limits.min, max: limits.max, step, unit, presets: presetValues(limits.min, limits.max, step), stepButtons: true, onChange: (v) => this.changeSolids({ [key]: v }) });
+    this.sliders.push({ wrap: field.el, set: (v) => field.set(v), read: () => this.currentSolid()[key] });
+  }
+
   // Puts the selected shapes that were deformed back as they were: the same box with the usual outline of their type.
   protected restoreShapes(): void {
     const ids = new Set(this.selectedElements().filter((e) => isDeformed(e) && !isLocked(e)).map((e) => e.id));
@@ -1009,6 +1050,12 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
   // The forms that a function offers in its floating menu (bubble, festoon, point and eraser), or null for a function that has none.
   protected variantsOf(id: DrawFunctionId): Variants | null {
     switch (id) {
+      case `solid`:
+        // The kinds of solid: the choice is the one of the selected solid, or the one that the next solid is made with.
+        return { showChoice: true, values: [...SOLID_KINDS], icon: (v) => `sketchnote-solid-${v}`, name: (v) => solidName(v as SolidKind), read: () => this.currentSolid().kind, write: (v) => {
+          this.changeSolids({ kind: v as SolidKind });
+          return {};
+        } };
       case `bubble`:
         return { showChoice: true, values: [...BUBBLE_FORMS], icon: (v) => bubbleFormIcon(v as ShapeForm), name: (v) => formName(v as ShapeForm), read: (s) => s.bubbleForm, write: (v) => ({ bubbleForm: v as BubbleForm }) };
       case `festoon`:
@@ -1336,6 +1383,13 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
     this.iconName = iconSec.createDiv({ cls: `sketchdraw-slider-label` });
     // A button that turns the icon into strokes: it opens the warning first, and does nothing when the user cancels.
     this.panelButton(iconSec, `pen-line`, t(`Transformer en traits`), () => false, () => this.strokesFromIcons(() => undefined));
+
+    // A solid (a cube, a sphere...): where the light comes from, how different the faces are and how deep the solid is.
+    const solidSec = this.section(props, `solid`);
+    this.sectionIcon(solidSec, `box`, t(`Solide`));
+    this.solidField(solidSec, `sun`, t(`Éclairage : d'où vient la lumière (0 à droite, 90 en haut, 180 à gauche, 270 en bas)`), `light`, 15, ` °`);
+    this.solidField(solidSec, `sun-moon`, t(`Contraste entre les faces, de 0 (toutes pareilles) à 100`), `contrast`, 5, ` %`);
+    this.solidField(solidSec, `layers`, t(`Profondeur du solide`), `depth`, 5, ` %`);
 
     // A shape that was deformed with Ctrl: a button puts it back as it was (the same box, the usual outline).
     const deformSec = this.section(props, `deform`);
@@ -1782,7 +1836,7 @@ export abstract class DrawEditor<D> extends CanvasView<D> {
   protected syncPanel(): void {
     const s = this.currentStyle();
     this.syncSections();
-    const key = JSON.stringify(s);
+    const key = JSON.stringify(s) + this.panelExtraKey();
     if (key === this.lastPanel) return;
     this.lastPanel = key;
     for (const b of this.panelButtons) b.el.toggleClass(`is-active`, b.test(s));

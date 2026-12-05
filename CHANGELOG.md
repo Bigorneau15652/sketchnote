@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.130.0
+
+English
+
+3D shapes. A new tool, 3D shapes, draws a solid by dragging: cube, cuboid, pyramid, cylinder, cone, prism, hexahedron, dodecahedron or sphere, chosen in a floating menu beside the button. The fill colour is the base colour: each face is lighter or darker depending on a light shared by the whole solid, the curved surfaces (sphere, cylinder, cone) have a gradient, and the outlines are hand drawn. Three settings in the menu change the selected solid: Lighting (the angle the light comes from), Contrast between the faces and Depth. A solid is an icon: it can be moved, resized, rotated, flipped, erased and exported like any other element, and changing its fill colour draws its faces again.
+
+Français
+
+Formes 3D. Un nouvel outil, Formes 3D, trace un solide en tirant sur le dessin : cube, parallélépipède, pyramide, cylindre, cône, prisme, hexaèdre, dodécaèdre ou sphère, choisis dans un menu flottant à côté du bouton. La couleur de remplissage est la couleur de base : chaque face est plus claire ou plus sombre selon une lumière commune à tout le solide, les surfaces courbes (sphère, cylindre, cône) ont un dégradé et les contours sont tracés à la main. Trois réglages du menu modifient le solide sélectionné : Éclairage (l'angle d'où vient la lumière), Contraste entre les faces et Profondeur. Un solide est une icône : il se déplace, se redimensionne, pivote, se retourne, s'efface et s'exporte comme tout autre élément, et changer sa couleur de remplissage redessine ses faces.
+
 ## 0.120.0
 
 English

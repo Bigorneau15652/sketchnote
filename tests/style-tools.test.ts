@@ -142,7 +142,7 @@ test(`le stylo garde les points assez eloignes et un clic donne un petit trait`,
 });
 
 test(`les outils de creation sont ceux attendus`, () => {
-  assert.deepEqual(CREATION_TOOLS, [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `line`, `arrow`, `pen`, `point`, `figure`]);
+  assert.deepEqual(CREATION_TOOLS, [`rect`, `diamond`, `ellipse`, `triangle`, `bubble`, `festoon`, `line`, `arrow`, `pen`, `point`, `figure`, `solid`]);
   assert.equal(elementFromDrag(`frame` as never, [0, 0], [200, 200], none, style, `f`, 1), null);
 });
 

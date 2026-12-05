@@ -7,6 +7,7 @@ import { BrushKind, cleanParam, fieldsOf, isBrush, paramsFromFields, paramsOf, s
 import { cleanStampSize, DEFAULT_STAMP_SIZE, isStampId, StampId } from "./stamps";
 import { BuildId, cleanFigureSize, DEFAULT_BUILD, DEFAULT_FACE, DEFAULT_FIGURE_SIZE, DEFAULT_LOOK, DEFAULT_POSE, FaceId, isBuildId, isFaceId, isLookId, isPoseId, LookId, PoseId, withFigure } from "./figure";
 import { cleanEraseDensity, cleanEraseSize, DEFAULT_ERASE_SIZE, EraseShape, isEraseShape } from "./erase-data";
+import { withSolid } from "./solids";
 import { BubbleForm, FestoonForm, isBubbleForm, isFestoonForm } from "./shape-forms";
 import { MAX_REGULARITY } from "./tidy";
 import { cleanWarpAmount, DEFAULT_WARP_AMOUNT, isWarpKind, WarpKind } from "./text-warp";
@@ -166,6 +167,12 @@ export function cleanPatch(patch: StylePatch): StylePatch {
 
 // Applies a style patch to one element. A drawing frame has no style and is returned as it is. The fill only applies to shapes; a line keeps its stroke only.
 export function applyStyle(el: SketchElement, patch: StylePatch): SketchElement {
+  const next = applyStyleBase(el, patch);
+  // A solid is drawn from its fill: its shapes are drawn again when the fill (or anything else) was changed.
+  return next !== el && next.type === `icon` && next.solid ? withSolid(next, next.solid) : next;
+}
+
+function applyStyleBase(el: SketchElement, patch: StylePatch): SketchElement {
   // A locked element keeps its look.
   if (el.locked === true) return el;
   if (el.type === `text`) {

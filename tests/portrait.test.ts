@@ -126,7 +126,7 @@ test(`le bouton du personnage ouvre une fenetre, est dans l ordre habituel et un
   assert.ok(DEFAULT_ORDER.includes(`portrait`));
   const fn = drawFunctions().find((f) => f.id === `portrait`);
   assert.ok(fn && fn.opens === `portrait` && fn.tools.length === 0 && fn.sections.length === 0);
-  const old = DEFAULT_ORDER.filter((id) => id !== `portrait`);
+  const old = DEFAULT_ORDER.filter((id) => id !== `portrait` && id !== `solid`);
   assert.deepEqual(readOrder(old, drawFunctions().map((f) => f.id as string)), DEFAULT_ORDER);
 });
 
